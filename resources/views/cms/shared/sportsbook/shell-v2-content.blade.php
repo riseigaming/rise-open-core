@@ -1637,7 +1637,7 @@
                 <div class="sb2-sidebar-actions">
                     <div class="sb2-balance-wrap">
                         <span class="sb2-wallet-icon" aria-hidden="true"></span>
-                        <span class="sb2-balance">{{ $viewer['formatted_balance'] ?? '₺ 0,00' }}</span>
+                        <span class="sb2-balance">{{ trim(($viewer['formatted_balance'] ?? '0.00').' '.($viewer['currency'] ?? '')) }}</span>
                     </div>
                 </div>
             </div>
@@ -1665,7 +1665,7 @@
                 </span>
                 <div class="sb2-sidebar-collapsed-title" data-slip-collapsed-title>{{ $sbText('slip.empty_title', 'Kupon boş') }}</div>
                 <div class="sb2-sidebar-collapsed-meta" data-slip-collapsed-meta></div>
-                <div class="sb2-sidebar-collapsed-stake" data-slip-collapsed-stake>₺0,00</div>
+                <div class="sb2-sidebar-collapsed-stake" data-slip-collapsed-stake>0,00 {{ $viewer['currency'] ?? '' }}</div>
                 <div class="sb2-sidebar-collapsed-odd" data-slip-collapsed-odd>-</div>
             </button>
 
@@ -1735,10 +1735,10 @@
                             </div>
 
                             <div class="sb2-stake-quick-row" aria-label="{{ $sbText('slip.quick_stakes_aria', 'Hızlı tutar seçimleri') }}">
-                                <button type="button" class="sb2-stake-chip" data-stake-chip="50">₺50</button>
-                                <button type="button" class="sb2-stake-chip" data-stake-chip="100">₺100</button>
-                                <button type="button" class="sb2-stake-chip" data-stake-chip="250">₺250</button>
-                                <button type="button" class="sb2-stake-chip" data-stake-chip="500">₺500</button>
+                                <button type="button" class="sb2-stake-chip" data-stake-chip="50">50 {{ $viewer['currency'] ?? '' }}</button>
+                                <button type="button" class="sb2-stake-chip" data-stake-chip="100">100 {{ $viewer['currency'] ?? '' }}</button>
+                                <button type="button" class="sb2-stake-chip" data-stake-chip="250">250 {{ $viewer['currency'] ?? '' }}</button>
+                                <button type="button" class="sb2-stake-chip" data-stake-chip="500">500 {{ $viewer['currency'] ?? '' }}</button>
                             </div>
                         </div>
 
@@ -1747,13 +1747,13 @@
                                 <div class="sb2-slip-summary-row sb2-slip-summary-row--math">
                                     <span>{{ $sbText('slip.amount_odds', 'Miktar / oran') }}</span>
                                     <strong>
-                                        <span data-slip-stake>₺ 0,00</span>
+                                        <span data-slip-stake>0,00 {{ $viewer['currency'] ?? '' }}</span>
                                         <em data-slip-multiplier>{{ $sbText('slip.odds_empty', 'Oran -') }}</em>
                                     </strong>
                                 </div>
                                 <div class="sb2-slip-summary-row">
                                     <span>{{ $sbText('slip.potential_return', 'Olası getiri') }}</span>
-                                    <strong data-slip-return>₺ 0,00</strong>
+                                    <strong data-slip-return>0,00 {{ $viewer['currency'] ?? '' }}</strong>
                                 </div>
                             </div>
                         </div>

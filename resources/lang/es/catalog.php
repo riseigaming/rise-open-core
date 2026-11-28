@@ -1,5 +1,9 @@
 <?php
 return [
+    'chess_unavailable' => 'Ajedrez no disponible',
+    'chess_unconfigured' => 'El ajedrez no está configurado para este sitio.',
+    'chess_connection_unavailable' => 'No se pudo conectar con el servicio de ajedrez.',
+
     'game_rules' => 'Reglas del juego',
     'guest_preview' => 'Vista previa para visitantes',
     'guest_preview_note' => 'Explora la mesa sin apostar. Inicia sesión y elige una cartera para jugar.',

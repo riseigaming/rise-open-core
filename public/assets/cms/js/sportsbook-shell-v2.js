@@ -823,7 +823,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
         function formatCurrency(value) {
             return new Intl.NumberFormat('tr-TR', {
                 style: 'currency',
-                currency: 'TRY',
+                currency: viewer.currency,
                 minimumFractionDigits: 2,
             }).format(Number(value || 0));
         }
@@ -836,7 +836,8 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
         }
 
         function formatChipLabel(value) {
-            return '₺' + Number(value || 0).toLocaleString('tr-TR', {
+            return Number(value || 0).toLocaleString('tr-TR', {
+                style: 'currency', currency: viewer.currency,
                 minimumFractionDigits: 0,
                 maximumFractionDigits: 0,
             });
@@ -1304,21 +1305,15 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
         }
 
         const sportCardArtAssetByKey = {
-            soccer: { path: '/assets/cms/img/sportsbook/sports/soccer.svg', color: '#0f9f6e' },
-            basketball: { path: '/assets/cms/img/sportsbook/sports/basketball.svg', color: '#d97706' },
-            tennis: { path: '/assets/cms/img/sportsbook/sports/tennis.svg', color: '#65a30d' },
-            baseball: { path: '/assets/cms/img/sportsbook/sports/baseball.svg', color: '#dc2626' },
-            icehockey: { path: '/assets/cms/img/sportsbook/sports/icehockey.svg', color: '#0891b2' },
-            volleyball: { path: '/assets/cms/img/sportsbook/sports/volleyball.svg', color: '#7c3aed' },
-            table_tennis: { path: '/assets/cms/img/sportsbook/sports/table_tennis.svg', color: '#16a34a' },
-            snooker: { path: '/assets/cms/img/sportsbook/sports/snooker.svg', color: '#0f766e' },
-            'e-sports': { path: '/assets/cms/img/sportsbook/sports/cs2.svg', color: '#7c3aed' },
-        };
-
-        const catalogSportTitleAssetByKey = {
-            soccer: { path: '/cms-assets/themes/winx/header-logo/assets/symbols/football.webp', color: '#0f9f6e' },
-            basketball: { path: '/cms-assets/themes/winx/preloader/assets/symbols/basketball.webp', color: '#d97706' },
-            tennis: { path: '/cms-assets/themes/winx/preloader/assets/symbols/tennis.webp', color: '#65a30d' },
+            soccer: { color: '#0f9f6e' },
+            basketball: { color: '#d97706' },
+            tennis: { color: '#65a30d' },
+            baseball: { color: '#dc2626' },
+            icehockey: { color: '#0891b2' },
+            volleyball: { color: '#7c3aed' },
+            table_tennis: { color: '#16a34a' },
+            snooker: { color: '#0f766e' },
+            'e-sports': { color: '#7c3aed' },
         };
 
         function sportCardArtHtml(asset, label, sportKey) {
@@ -1459,7 +1454,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                 return {
                     selection_token: adapterSelectionToken(selection),
                     stake_amount: stakeAmount,
-                    currency: 'TRY',
+                    currency: viewer.currency,
                     accepted_price: oddNumericValue(selection),
                 };
             }
@@ -1469,7 +1464,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                     selection_source: 'social_market',
                     selection_token: String(selection.selection_token || ''),
                     stake_amount: stakeAmount,
-                    currency: 'TRY',
+                    currency: viewer.currency,
                     accepted_price: oddNumericValue(selection),
                 };
             }
@@ -1479,7 +1474,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                 quote_version_id: selection.quote_version_id,
                 quote_selection_id: selection.quote_selection_id,
                 stake_amount: stakeAmount,
-                currency: 'TRY',
+                currency: viewer.currency,
                 accepted_price: oddNumericValue(selection),
             };
         }
@@ -5236,8 +5231,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                 } else if (context.sport_key === 'other') {
                     catalogModalTitleIcon.innerHTML = catalogRegionMarkHtml({ region_key: 'international' });
                 } else {
-                    const asset = catalogSportTitleAssetByKey[context.sport_key]
-                        || sportCardArtAssetByKey[context.sport_key]
+                    const asset = sportCardArtAssetByKey[context.sport_key]
                         || context.asset_meta;
                     catalogModalTitleIcon.innerHTML = entityMarkHtml(asset, context.title, 'sport');
                 }
@@ -6023,8 +6017,8 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                 wrap.insertBefore(edge, value);
             }
             edge.textContent = `EDGE +${edgePct.toFixed(1)}%`;
-            edge.title = t('markets.winx_edge_tooltip', 'WinX Edge — Bu markette daha düşük marj uyguluyoruz.');
-            edge.setAttribute('aria-label', `WinX Edge +${edgePct.toFixed(1)}%`);
+            edge.title = t('markets.winx_edge_tooltip', 'Market Edge — Bu markette daha düşük marj uyguluyoruz.');
+            edge.setAttribute('aria-label', `Market Edge +${edgePct.toFixed(1)}%`);
         }
 
         function selectionPresentationReady(selection) {
@@ -6071,7 +6065,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
             const oddHtml = `<span class="sb2-odd-box-value">${escapeHtml(item.odd || '-')}</span>`;
             const valueHtml = edgePct === null
                 ? oddHtml
-                : `<span class="sb2-odd-box-value-wrap"><span class="sb2-winx-edge" title="${escapeHtml(t('markets.winx_edge_tooltip', 'WinX Edge — Bu markette daha düşük marj uyguluyoruz.'))}" aria-label="${escapeHtml(`WinX Edge +${edgePct.toFixed(1)}%`)}">${escapeHtml(`EDGE +${edgePct.toFixed(1)}%`)}</span>${oddHtml}</span>`;
+                : `<span class="sb2-odd-box-value-wrap"><span class="sb2-winx-edge" title="${escapeHtml(t('markets.winx_edge_tooltip', 'Market Edge — Bu markette daha düşük marj uyguluyoruz.'))}" aria-label="${escapeHtml(`Market Edge +${edgePct.toFixed(1)}%`)}">${escapeHtml(`EDGE +${edgePct.toFixed(1)}%`)}</span>${oddHtml}</span>`;
 
             return `
                 <button
@@ -7428,6 +7422,9 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
             }
 
             if (typeof snapshot.currency === 'string' && snapshot.currency !== '') {
+                if (selected && viewer.currency !== snapshot.currency) {
+                    clearSelection();
+                }
                 viewer.currency = snapshot.currency;
             }
 
@@ -13299,7 +13296,7 @@ function sportsbookRowNoticeState(phase, tradingStatus, tradeable, hydrating) {
                 let url;
                 try { url = new URL(raw, window.location.origin); } catch (_) { return; }
                 if (!raw || url.origin !== window.location.origin || url.protocol !== window.location.protocol) return;
-                const title = share.closest('.sb2-feed-item')?.querySelector('[data-role="event-label"]')?.textContent || 'WinX';
+                const title = share.closest('.sb2-feed-item')?.querySelector('[data-role="event-label"]')?.textContent || 'Sportsbook';
                 try {
                     if (typeof navigator.share === 'function') {
                         await navigator.share({title, url: url.href});

@@ -16,6 +16,7 @@ The source is covered by Apache-2.0. Rise Full is a separate commercial distribu
 | Integrate a hosted iframe | [Hosted Iframe Game](developer/HOSTED_IFRAME_GAME.md) |
 | Develop a payment connector | [Payment Connector](developer/PAYMENT_CONNECTOR.md), [Nova API](developer/NOVA_PROVIDER_API.md) |
 | Review HTTP fields and examples | [HTTP reference](developer/OPENAPI_REFERENCE.md), [examples](developer/INTEGRATION_EXAMPLES.md) |
+| Test Sportsbook with local fixtures | [Synthetic Sportsbook fixtures](SPORTSBOOK_DEMO.md) |
 | Read operational records | [Ops Radar](OPS_RADAR_READ_CONTRACT.md) |
 | Work on the source with AI | [AI onboarding](AI_AGENT_ONBOARDING.md), [AGENTS.md](../AGENTS.md) |
 | Update a fork | [Updating guide](../UPDATING.md) |

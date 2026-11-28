@@ -4,6 +4,7 @@ use Tests\TestCase;
 use Tests\Support\BlackjackFixture;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use App\Models\{BettingFeed,BettingEvent,BettingMarket,BettingOutcome,BettingQuoteVersion,BettingQuoteSelection,BettingAcceptance,CmsUserTransaction,WalletLedgerEntry};
@@ -82,6 +83,56 @@ final class SportsbookTransferTest extends TestCase {
   try{$this->adapterAccept(stake:'11.00');$this->fail('Conflict expected');}catch(\App\Betting\Exceptions\IdempotencyConflictException $e){$this->assertSame($before,$this->financeHash());}
   $this->reconcileBlackjack();
  }
+ public function test_adapter_verifies_selected_currency_and_rechecks_after_quote_io(): void
+ {
+     $usd = DB::transaction(fn () => app(\App\Services\Wallet\AssetWalletService::class)->ensurePrimaryBalanceWallet($this->player, 'USD', true));
+     $this->credit('30.00', 'adapter-usd-credit', $usd);
+     $active = app(\App\Services\Wallet\ActiveWalletService::class);
+     $this->assertSame(200, $active->switch($this->player, $usd->id)['status']);
+     $before = $this->financeHash();
+     try {
+         $this->adapterAccept('old-tab');
+         $this->fail('Old currency should be rejected before quote verification.');
+     } catch (\App\Betting\Exceptions\AdapterVpsAcceptanceException $error) {
+         $this->assertSame('SPORTSBOOK_CURRENCY_MISMATCH', $error->errorCode());
+     }
+     Http::assertNothingSent();
+     $this->assertSame($before, $this->financeHash());
+     $switchDuringVerify = true;
+     Http::fake(['http://127.0.0.1:18973/quotes/verify' => function ($request) use ($active, &$switchDuringVerify) {
+         $this->assertSame('USD', $request['currency']);
+         if ($switchDuringVerify) {
+             $this->assertSame(200, $active->switch($this->player, $this->wallet->id)['status']);
+         }
+         return Http::response($this->verifiedQuote());
+     }, 'http://127.0.0.1:18973/*' => Http::response(['events' => []])]);
+     $this->actingAs($this->player, 'cms');
+     $shell = app(\App\Http\Controllers\Cms\Front\RiseSportsbookController::class)->index(
+         \Illuminate\Http\Request::create('/cms/sportsbook?mode=C')
+     );
+     $this->assertSame('USD', $shell->getData()['viewer']['currency']);
+     $this->assertSame('30.00', $shell->getData()['viewer']['balance']);
+     $this->assertStringContainsString('data-viewer-currency="USD"', $shell->render());
+     $place = fn () => app(\App\Betting\AdapterVps\AdapterVpsQuoteAcceptanceService::class)->requestForQuoteRef(
+         'owned:quote:unit:home', ['cms_user_id' => $this->player->id, 'currency' => 'USD',
+         'stake_amount' => '10.00', 'accepted_price' => '2.250000', 'idempotency_key' => 'adapter-selected-usd']
+     );
+     try {
+         $place();
+         $this->fail('Changed wallet must invalidate an in-flight acceptance.');
+     } catch (\App\Betting\Exceptions\AdapterVpsAcceptanceException $error) {
+         $this->assertSame('SPORTSBOOK_CURRENCY_MISMATCH', $error->errorCode());
+     }
+     $this->assertSame($before, $this->financeHash());
+     $switchDuringVerify = false;
+     $this->assertSame(200, $active->switch($this->player, $usd->id)['status']);
+     $acceptance = $place();
+     $this->assertSame('USD', $acceptance->currency);
+     $this->assertEquals($usd->id, $acceptance->context['wallet_account_id']);
+     $this->assertSame('20.00000000', $usd->fresh()->available_balance);
+     $this->assertSame('500.00000000', $this->wallet->fresh()->available_balance);
+ }
+
  public function test_adapter_stale_closed_insufficient_and_foreign_replay_never_debit_twice():void {
   foreach(['stale','closed','insufficient']as $case){$before=$this->financeHash();$q=$this->verifiedQuote();if($case==='stale')$q['price']['decimal_price']='3.000000';if($case==='closed')$q['offer_status']='closed';Http::fake(['http://127.0.0.1:18973/quotes/verify'=>Http::response($q)]);
    try{$this->adapterAccept($case,$case==='insufficient'?'99999.00':'10.00');$this->fail('Rejection expected '.$case);}catch(\App\Betting\Exceptions\BettingDomainException $e){$this->assertSame($before,$this->financeHash());}

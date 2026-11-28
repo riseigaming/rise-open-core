@@ -67,6 +67,19 @@ class BettingAcceptance extends Model
         'override_meta' => 'array',
     ];
 
+    public function scopeForMember(Builder $query, int $actorId): Builder
+    {
+        return $query->where(function (Builder $owner) use ($actorId) {
+            $owner->where('context->request_actor_id', $actorId)
+                ->orWhere(function (Builder $legacy) use ($actorId) {
+                    $legacy->whereNull('context->request_actor_id')
+                        ->where(function (Builder $family) use ($actorId) {
+                            $family->where('cms_user_id', $actorId)->orWhere('root_user_id', $actorId);
+                        });
+                });
+        });
+    }
+
     public function quoteVersion()
     {
         return $this->belongsTo(BettingQuoteVersion::class, 'betting_quote_version_id');

@@ -1,5 +1,9 @@
 <?php
 return [
+    'chess_unavailable' => 'Satranç kullanılamıyor',
+    'chess_unconfigured' => 'Bu sitede satranç bağlantısı yapılandırılmamış.',
+    'chess_connection_unavailable' => 'Satranç servisine ulaşılamadı.',
+
     'game_rules' => 'Oyun kuralları',
     'guest_preview' => 'Misafir önizlemesi',
     'guest_preview_note' => 'Bahis yapmadan oyun ekranını inceleyin. Oynamak için giriş yapın ve cüzdanınızı seçin.',

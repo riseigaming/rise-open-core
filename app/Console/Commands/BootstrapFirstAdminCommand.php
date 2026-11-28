@@ -164,6 +164,7 @@ class BootstrapFirstAdminCommand extends Command
                     $user->forceFill(['password' => $hash, 'password_raw' => null]);
                     $user->save();
                 });
+                app(\Database\Seeders\InternalGamesCatalogSeeder::class)->run();
                 return true;
             });
         } catch (Throwable $exception) {

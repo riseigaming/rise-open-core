@@ -3,11 +3,13 @@
 namespace App\Betting\AdapterVps;
 
 use App\Betting\Acceptance\AcceptanceService;
+use App\Betting\Demo\SportsbookDemoOffers;
 use App\Betting\Enums\BettingAcceptanceDecision;
 use App\Betting\Enums\BettingAcceptanceStatus;
 use App\Betting\Enums\BettingDecisionSource;
 use App\Betting\Exceptions\AdapterVpsAcceptanceException;
 use App\Betting\Exceptions\IdempotencyConflictException;
+use App\Betting\Exceptions\StalePriceException;
 use App\Betting\Support\BettingActivityLogService;
 use App\Betting\Support\QuoteRefRedactor;
 use App\Betting\Support\SportsbookLocalParityService;
@@ -36,6 +38,9 @@ class AdapterVpsQuoteAcceptanceService
         $this->acceptanceService->assertProductAccessForAttributes($attributes);
 
         $quoteRef = trim($quoteRef);
+        if (str_starts_with($quoteRef, SportsbookDemoOffers::REFERENCE_PREFIX)) {
+            throw new AdapterVpsAcceptanceException('SPORTSBOOK_FIXTURE_INVALID', 'A signed Sportsbook fixture selection is required.', 422);
+        }
         if ($quoteRef === '') {
             throw new AdapterVpsAcceptanceException('ADAPTER_VPS_VERIFY_INVALID', 'Adapter VPS quote_ref is required.', 422);
         }
@@ -74,11 +79,11 @@ class AdapterVpsQuoteAcceptanceService
         }
 
         // Cheap local admission before provider I/O; authoritative check remains inside acceptance transaction.
-        $this->acceptanceService->normalizeWalletAttributesForAcceptance($attributes);
+        [$admission] = $this->acceptanceService->normalizeWalletAttributesForAcceptance($attributes);
 
         $verify = $this->client->verifyQuote($quoteRef, [
             'stake_amount' => $attributes['stake_amount'] ?? null,
-            'currency' => $attributes['currency'] ?? 'TRY',
+            'currency' => $admission['currency'] ?? 'TRY',
             'accepted_price' => $attributes['accepted_price'] ?? null,
             'request_id' => data_get($attributes, 'context.request_id'),
             'idempotency_key' => $idempotencyKey,
@@ -103,6 +108,37 @@ class AdapterVpsQuoteAcceptanceService
             $quotePolicy = $this->lastGoodPolicy->freshMetadata($verifiedQuote);
         }
 
+        return $this->persistVerifiedAcceptance($quoteRef, $attributes, $idempotencyKey, $verifiedQuote, $quotePolicy, 'adapter_vps');
+    }
+
+    public function requestForFixtureToken(string $token, array $attributes): BettingAcceptance
+    {
+        $offers = app(SportsbookDemoOffers::class);
+        $offers->assertWritable();
+        $this->acceptanceService->assertProductAccessForAttributes($attributes);
+
+        $quoted = $offers->resolveToken($token, (int) $attributes['cms_user_id']);
+        $quoteRef = $quoted['quote_ref'];
+        $price = $quoted['selection']['decimal_price'];
+        $attributes['accepted_price'] ??= (string) \Brick\Math\BigDecimal::of($price)->toScale(6);
+        $idempotencyKey = $this->resolveIdempotencyKey($attributes);
+        $existing = $this->existingIdempotentReplay($idempotencyKey, $this->preVerifyFingerprint($quoteRef, $attributes));
+        if ($existing !== null) {
+            return $existing;
+        }
+        if (round((float) $attributes['accepted_price'], 6) !== round((float) $price, 6)) {
+            throw new StalePriceException((float) $attributes['accepted_price'], (float) $price);
+        }
+
+        $verifiedQuote = $offers->verifiedQuote($quoted);
+
+        return $this->persistVerifiedAcceptance($quoteRef, $attributes, $idempotencyKey, $verifiedQuote,
+            ['quote_source' => 'packaged_fixture', 'grace_used' => false], SportsbookDemoOffers::SOURCE);
+    }
+
+    private function persistVerifiedAcceptance(string $quoteRef, array $attributes, ?string $idempotencyKey,
+        array $verifiedQuote, array $quotePolicy, string $source): BettingAcceptance
+    {
         $this->assertVerifiedQuoteIsAcceptable($quoteRef, $verifiedQuote, $attributes);
         $attributes['quote_policy'] = $quotePolicy;
         $attributes['context'] = array_merge((array) ($attributes['context'] ?? []), [
@@ -110,7 +146,7 @@ class AdapterVpsQuoteAcceptanceService
         ]);
 
         try {
-            return DB::transaction(function () use ($quoteRef, $attributes, $idempotencyKey, $verifiedQuote, $quotePolicy) {
+            return DB::transaction(function () use ($quoteRef, $attributes, $idempotencyKey, $verifiedQuote, $quotePolicy, $source) {
                 $requestFingerprint = $this->requestFingerprint($quoteRef, $attributes);
                 [$attributes, $walletContext] = $this->acceptanceService->normalizeWalletAttributesForAcceptance($attributes);
 
@@ -136,7 +172,7 @@ class AdapterVpsQuoteAcceptanceService
                 $acceptance = BettingAcceptance::query()->create([
                     'acceptance_ref' => $acceptanceRef,
                     'acceptance_contract_version' => 'adapter_vps_v2',
-                    'acceptance_source' => 'adapter_vps',
+                    'acceptance_source' => $source,
                     'idempotency_key' => $idempotencyKey,
                     'request_fingerprint' => $requestFingerprint,
                     'quote_ref' => $quoteRef,
@@ -174,8 +210,8 @@ class AdapterVpsQuoteAcceptanceService
 
                 $this->activityLogService->logAcceptance(
                     $acceptance,
-                    'acceptance.adapter_vps_v2_requested',
-                    'Adapter VPS quote_ref acceptance request recorded.',
+                    $source === 'adapter_vps' ? 'acceptance.adapter_vps_v2_requested' : 'acceptance.synthetic_requested',
+                    $source === 'adapter_vps' ? 'Adapter VPS quote_ref acceptance request recorded.' : 'Synthetic Sportsbook quote acceptance request recorded.',
                     [
                         'quote_ref_hash' => $this->quoteRefRedactor->hash($quoteRef),
                         'quote_version_ref' => $acceptance->quote_version_ref,

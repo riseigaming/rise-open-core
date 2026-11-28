@@ -184,7 +184,9 @@ Expect **72 migrations**, the first admin, EN/TR/ES enabled with English as defa
 
 ## 6. Game, connector, and Ops Radar checks
 
-After recording the neutral check, run `"$RISE_PHP" artisan db:seed --class=InternalDiceDemoSeeder` to add a Dice catalog fixture **only in the enrolled, isolated candidate** and with a current, verified snapshot. Seeders for other families are in `database/seeders`. The user opens a TRY wallet through /cms/wallet. After applying synthetic promotion credit, follow /casino → Dice → member launch → a single roll. Replay the same request key and compare the canonical transaction and ledger records. Guest demo creates no bets or virtual balance. [Internal Game Extension](developer/INTERNAL_GAME_EXTENSION.md)
+A local installation without an adapter can preview [synthetic Sportsbook fixtures](SPORTSBOOK_DEMO.md) at `/cms/sportsbook`. The runbook covers enabling the existing isolated finance gate and funding a QA member through the standard wallet workflows.
+
+First-admin bootstrap installs the eight built-in catalog entries in its transaction. On an existing enrolled QA installation, follow the catalog upgrade in UPDATING.md. The user opens a TRY wallet through /cms/wallet. After applying synthetic promotion credit, follow /casino → Dice → member launch → a single roll. Replay the same request key and compare the canonical transaction and ledger records. Guest demo creates no bets or virtual balance. [Internal Game Extension](developer/INTERNAL_GAME_EXTENSION.md)
 
 - Configure External Games connectors with an authorized endpoint, origin, credentials, provider alias, and currency. Verify with local fixture tests first on a clean default installation. [External Game Adapter](developer/EXTERNAL_GAME_ADAPTER.md)
 - ChessBet requires private `CHESS_*` configuration and an authorized hosted partner. It is disabled on a clean installation. Start with signed fixture tests. [Hosted Iframe Game](developer/HOSTED_IFRAME_GAME.md)

@@ -29,3 +29,11 @@ migrations. Never run migrate:fresh/reset or bypass root-owned enrollment.
 Update compatibility across versions is not implicitly guaranteed by Git alone.
 
 Additional developer guidance: [GitBook update instructions](docs/gitbook/updating.md) and [Changelog](CHANGELOG.md).
+
+## Sportsbook and built-in catalog upgrade
+
+This revision expects 72 migration names. On the enrolled target, retain a private native backup and record row counts and ordered hashes for the standard transaction, ledger, wallet and acceptance tables before applying code. Compare the applied names with the source filenames and check separately for the legacy table `sportsbook_demo_coupons` and the migration `2026_11_28_000100_create_sportsbook_demo_coupons`.
+
+If either legacy object exists, stop before upgrading. Archive the legacy rows and original schema, verify the native dump, and reconcile the table and migration ledger with the owner of that QA instance. The old rows represent standalone demo points. Converting them into canonical credits would invent a financial effect. The two previously reviewed QA rollbacks apply only to those instances. Any other populated installation requires its own reviewed preservation and removal plan. Do not edit the migration ledger by hand.
+
+For a matching 72-name installation with neither legacy object, `php artisan migrate --no-interaction` should report nothing to migrate. On the same verified instance, run `php artisan db:seed --class=InternalGamesCatalogSeeder` and `php artisan app:install:check`. The catalog seeder fills missing built-in entries. Existing disabled entries retain their settings and an identity collision rolls back the entire catalog operation. Compare the finance hashes before opening the application.

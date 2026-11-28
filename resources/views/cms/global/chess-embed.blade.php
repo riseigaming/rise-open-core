@@ -322,11 +322,11 @@
                 @php($walletSupportContext = (array) ($walletSupportContext ?? []))
                 @php($supportedLabels = array_values(array_filter((array) data_get($walletSupportContext, 'supportedLabels', []), fn ($label) => trim((string) $label) !== '')))
                 @php($hasWalletGuidance = !empty($walletSupportContext['reason_code']))
-                @php($isTechnicalBootstrapFailure = !$hasWalletGuidance && filled($bootstrapError))
-                @php($unavailableTitle = $hasWalletGuidance ? trans('wallet_playability.unsupported_wallet') : 'Satranc su an acilamiyor')
+                @php($isTechnicalBootstrapFailure = !$hasWalletGuidance && empty($configurationUnavailable) && filled($bootstrapError))
+                @php($unavailableTitle = $hasWalletGuidance ? trans('wallet_playability.unsupported_wallet') : trans('catalog.chess_unavailable'))
                 @php($unavailableMessage = $hasWalletGuidance
                     ? (filled($bootstrapError) ? $bootstrapError : trans('wallet_playability.unsupported_wallet'))
-                    : 'Baglanti kisa sureli kurulamadigi icin satranc ekrani hazirlanamadi.')
+                    : trans(($configurationUnavailable ?? false) ? 'catalog.chess_unconfigured' : 'catalog.chess_connection_unavailable'))
 
                 <div class="chess-embed-stage">
                     @if($iframeSrc)

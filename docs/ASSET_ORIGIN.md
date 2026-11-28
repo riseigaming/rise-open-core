@@ -1,13 +1,26 @@
-# Rise-authored game assets and internal code lineage
+# Game assets and internal code lineage
 
 The project maintainer identifies the following Rise Open Core game work as
 original Rise-authored code and assets (including work produced with coding
 assistants), not as assets copied under an external commercial content licence:
 
 - SkyRush and its Orbit X variant: game engine, presentation and artwork.
-- Mini Slot and Big Win: local symbols, graphics, animations and audio.
+- Fusion Reels (Mini Slot) and Big Win: Rise game code, animation, synthesized spin/win cues and the Big Win generated artwork. The licensed reel symbols are documented below.
 - Internal Blackjack, Roulette and other first-party game presentations.
 - Rise's own CMS, wallet, ledger, sportsbook and support/operations modules.
+
+Fusion Reels uses the internal `mini-slot-classic` engine. The Rise product
+repository introduced the engine and its initial game view together in commit
+`9feccefd0bbb7b51b0e45467c1727e2de05568a8` on 2026-03-21.
+The distributed `app/Services/InternalGames/MiniSlotEngine.php` has the same
+Git blob ID, `c55864e2a13163457db09c074b2b52ebd409d715`.
+
+For the reel graphics, see [Ville Seppänen's asset credit and modification
+record](THIRD_PARTY_NOTICES.md#fusion-reels-symbols). The current
+`sound/spin.mp3` and `sound/win.mp3` in `public/internal-games/mini-slot/`
+were synthesized for Rise using a periodic decaying reel click and a four-note
+chime, respectively, without external samples. They are included under the
+project's Apache-2.0 license.
 
 The SkyRush source_reference in config/internal_games.php is therefore
 internal:sky-rush, not an unverified external repository name.

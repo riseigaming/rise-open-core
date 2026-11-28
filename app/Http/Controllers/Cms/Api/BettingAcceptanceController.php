@@ -65,6 +65,10 @@ class BettingAcceptanceController extends Controller
         if ($blocked = $this->rejectOfflineDemo($request)) return $blocked;
         $requestId = $this->resolveRequestId($request);
 
+        if ($request->exists('fixture_selection')) {
+            return $this->storeFixtureSelection($request, $requestId);
+        }
+
         if ((string) $request->input('selection_source', '') === 'social_market') {
             return $this->responder->error('UNTRANSFERRED_CAPABILITY','Social Market transfer is not complete.',409);
             return $this->storeSocialMarketSelection($request, $requestId);
@@ -210,6 +214,60 @@ class BettingAcceptanceController extends Controller
             'actor_type' => $actorType,
             'auth_mode' => $authMode,
         ]);
+    }
+
+    private function storeFixtureSelection(Request $request, string $requestId)
+    {
+        $input = $request->all();
+        $input['request_key'] = $request->header('Idempotency-Key') ?? $request->input('request_key');
+        $validator = Validator::make($input, [
+            'fixture_selection' => ['required', 'string', 'max:8192'],
+            'request_key' => ['required', 'uuid'],
+            'stake_amount' => ['bail', 'required', 'regex:/\A\d{1,12}(?:\.\d{1,2})?\z/', 'numeric', 'gt:0'],
+            'currency' => ['required', 'string', 'max:5'],
+            'accepted_price' => ['bail', 'nullable', 'regex:/\A\d{1,2}(?:\.\d{1,6})?\z/', 'numeric', 'gt:0'],
+            'quote_ref' => ['prohibited'],
+            'selection_token' => ['prohibited'],
+            'client_selection_ref' => ['prohibited'],
+            'quote_selection_id' => ['prohibited'],
+        ]);
+
+        if ($validator->fails()) {
+            return $request->expectsJson()
+                ? $this->responder->error('VALIDATION_ERROR', 'Acceptance request is invalid.', 422, ['fields' => $validator->errors()->toArray()])
+                : redirect()->route('cms.front.sportsbook')->withErrors($validator)->withInput($request->only('stake_amount'));
+        }
+
+        $payload = $validator->validated();
+        $actor = $request->attributes->get('cms_api_actor');
+        try {
+            $acceptance = $this->adapterVpsAcceptanceService->requestForFixtureToken($payload['fixture_selection'], [
+                'cms_user_id' => $actor->id,
+                'stake_amount' => (string) \Brick\Math\BigDecimal::of((string) $payload['stake_amount'])->toScale(2),
+                'currency' => strtoupper($payload['currency']),
+                'accepted_price' => isset($payload['accepted_price'])
+                    ? (string) \Brick\Math\BigDecimal::of((string) $payload['accepted_price'])->toScale(6)
+                    : null,
+                'idempotency_key' => strtolower($payload['request_key']),
+                'context' => [
+                    'request_source' => 'cms_betting_api_synthetic',
+                    'request_id' => $requestId,
+                    'actor_type' => $request->attributes->get('cms_api_actor_type', 'cms_user'),
+                    'auth_mode' => $request->attributes->get('cms_api_auth_mode', 'session'),
+                ],
+            ]);
+        } catch (RuntimeException $exception) {
+            $mapped = $this->errorMapper->map($exception);
+
+            return $request->expectsJson()
+                ? $this->responder->error($mapped['code'], $mapped['message'], $mapped['status'], $mapped['details'])
+                : redirect()->route('cms.front.sportsbook')->withErrors(['selection' => $mapped['message']])
+                    ->withInput($request->only('stake_amount'));
+        }
+
+        return $request->expectsJson()
+            ? $this->responder->success(['acceptance' => $this->publicAcceptancePayload($acceptance)])
+            : redirect()->route('cms.front.sportsbook.history');
     }
 
     private function storeSocialMarketSelection(Request $request, string $requestId)
@@ -616,6 +674,9 @@ class BettingAcceptanceController extends Controller
 
     private function rejectOfflineDemo(Request $request)
     {
+        if ($request->hasAny(['wallet_id', 'wallet_account_id', 'active_wallet_account_id'])) {
+            return $this->responder->error('VALIDATION_ERROR', 'Sportsbook uses the active account wallet.', 422);
+        }
         if (app(\App\Betting\Application\Offers\CurrentOffersSnapshotStore::class)->demoActive()
             || $request->input('acceptance_mode') === 'offline_demo' || $request->boolean('offline_demo')) {
             return response()->json(['success' => false, 'data' => null,

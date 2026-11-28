@@ -36,6 +36,7 @@ Games use the existing session, access, maintenance, idempotency, and canonical 
 | --- | --- |
 | External Games | Provider alias, catalog import, launch, pinned session, and account/balance/bet/win/refund callbacks. [Adapter](developer/EXTERNAL_GAME_ADAPTER.md) |
 | Built-in Sportsbook | Offer and quote validation, acceptance and debit, durable pending state, authorized rejection and cancellation, and linked refunds. General outcome settlement is disabled by default. [Routes](../routes/sportsbook.php), [pending and refund tests](../tests/Feature/Betting/SportsbookPendingRefundTest.php) |
+| Local playable Sportsbook | Packaged synthetic matches, the existing account balance, standard pending coupons, ledger debits and authorized one-time refunds. [Runbook](SPORTSBOOK_DEMO.md) |
 | ChessBet connector | Bootstrap and exchange, exact origin, signed reserve/confirm/release, and result handoff. The private hosted engine is provided separately. [Iframe/API contract](developer/HOSTED_IFRAME_GAME.md) |
 | Nova connector | Intent, authenticated polling, receipt claim, and BTC asset-wallet credit. Remote configuration is limited to BTC, with no automatic fiat conversion. [Nova API](developer/NOVA_PROVIDER_API.md) |
 | Ops Radar | A redacted, read-only operational view of existing sources, governed by RBAC. [Read contract](OPS_RADAR_READ_CONTRACT.md) |
