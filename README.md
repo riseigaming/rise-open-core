@@ -24,7 +24,7 @@ You shouldn't have to wait for a provider's roadmap every time you want to launc
 
 - **Global CMS & Themes:** Manage menus, sliders, pages, campaigns, and promotions. TR/EN/ES language infrastructure with flexible rules for countries, games, products, payment methods, and currencies, giving you control over the experience in each market.
 - **8 Built-in Games:** Dice, European Roulette, Blackjack Classic, Blackjack Salon, SkyRush, Orbit X, Big Win, and Fusion Reels. Connect your own engines to the same session and wallet infrastructure.
-- **Sportsbook:** Bet slips, bet acceptance, pending transactions, cancellations, and refunds, with data adapters and normalization for multiple odds feeds.
+- **Sportsbook:** Bet slips, bet acceptance, pending transactions, cancellations, and refunds. Data from multiple odds feed adapters is matched against a shared reference catalog.
 - **Game Provider Integrations:** Catalog management, game launches, sessions, and wallet callbacks for multiple aggregators and providers.
 - **Payments:** Nova Gateway crypto payment integration and contracts for connecting additional payment providers.
 - **Operations Overview:** Explore player, game, provider, and financial activity through permission-controlled, read-only records, transaction histories, and operational events.
@@ -206,6 +206,8 @@ Explore 2026 pricing references, revenue-sharing models, and software ownership 
 ### WinX — Production Reference
 
 WinX is an iGaming platform built and operated with Rise technology. It shows how player accounts, gaming experiences, sportsbook, and operational infrastructure come together in a real-world implementation.
+
+The WinX sportsbook maps incoming odds feeds to a shared catalog of **332 competitions, 2,110 teams, and 197 seasons**, with **2,408 active aliases** for matching provider names.
 
 [Explore WinX](https://winx.now/)
 
