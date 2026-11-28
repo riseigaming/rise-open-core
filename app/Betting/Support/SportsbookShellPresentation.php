@@ -1761,7 +1761,7 @@ final class SportsbookShellPresentation
 
         return BettingAcceptance::query()
             ->with(['event', 'quoteSelection.outcome', 'settlement'])
-            ->where('cms_user_id', $authUser->id)
+            ->forMember($authUser->id)
             ->latest('id')
             ->limit(18)
             ->get()

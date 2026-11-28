@@ -14,6 +14,6 @@ Rise has two software distributions, **Open Core** and the separate commercial *
 
 Configuration and adapters handle brand and customer differences. Extend the shared user, owner, wallet, transaction, and ledger contract to avoid a separate financial engine or permanent private source branch for each customer.
 
-Sportsbook acceptance, pending records, and authorized rejection and cancellation are separate from outcome generation. General automatic and manual won/lost settlement entry points depend on a capability that is disabled by default. A missing result stays pending. Cancelling a funded bet must produce a single refund linked to the verified original debit.
+Sportsbook acceptance, pending records, and authorized rejection and cancellation are separate from outcome generation. Open Core ships no automatic sportsbook outcome engine. WinX uses operator-reviewed manual results, and its workflow is a separate product. Existing guarded Open Core settlement review entry points are disabled by default. Local [synthetic Sportsbook fixtures](SPORTSBOOK_DEMO.md) use the existing account balance and record standard pending coupons. Authorized rejection or cancellation returns the original stake once through the same ledger.
 
 New integrations must preserve existing access, maintenance, idempotency, audit, and financial gates. The scope of Full and hosted services is outside this repository's feature list. The [capability map](CAPABILITY_MAP.md) lists the concrete entry points in the source.

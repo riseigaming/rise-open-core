@@ -2,6 +2,8 @@
 
 The source includes eight internal game variants: Dice, European Roulette, Blackjack Classic, Blackjack Salon, SkyRush, Orbit X, Big Win, and Fusion Reels (Mini Slot Classic).
 
+First-admin setup installs the eight catalog entries together. Existing installations can add missing entries using the [upgrade procedure](https://github.com/riseigaming/rise-open-core/blob/main/UPDATING.md).
+
 The operator controls catalog visibility and maintenance. The provider `config.kill_switch` is enforced at **new session admission and new gameplay actions**, while existing session readback and settlement retain the prior guarded path.
 
 ## Contract

@@ -1,0 +1,20 @@
+{
+  "version": "sportsbook-demo-v1",
+  "events": [
+    {"id": 1, "sport": "Football", "league": "Demo Harbour League", "home": "North Quay FC", "away": "Cedar Borough", "offset_minutes": 95, "markets": [
+      {"key": "match_result", "label": "Match result", "selections": {"North Quay FC": "2.15", "Draw": "3.30", "Cedar Borough": "3.45"}},
+      {"key": "total_25", "line": "2.5", "label": "Total goals 2.5", "selections": {"Over 2.5": "1.88", "Under 2.5": "1.97"}},
+      {"key": "handicap_1", "label": "Handicap", "selections": {"North Quay FC −1.5": "3.70", "Cedar Borough +1.5": "1.30"}}
+    ]},
+    {"id": 2, "sport": "Basketball", "league": "Demo Metro League", "home": "Copper City Comets", "away": "Valley Meteors", "offset_minutes": 160, "markets": [
+      {"key": "moneyline", "label": "Match winner", "selections": {"Copper City Comets": "1.61", "Valley Meteors": "2.38"}},
+      {"key": "total_215", "line": "215.5", "label": "Total points 215.5", "selections": {"Over 215.5": "1.91", "Under 215.5": "1.91"}},
+      {"key": "spread_4", "label": "Point spread", "selections": {"Copper City Comets −4.5": "1.95", "Valley Meteors +4.5": "1.86"}}
+    ]},
+    {"id": 3, "sport": "Tennis", "league": "Demo Meadow Open", "home": "Alex Rowan", "away": "Jordan Vale", "offset_minutes": 225, "markets": [
+      {"key": "moneyline", "label": "Match winner", "selections": {"Alex Rowan": "1.74", "Jordan Vale": "2.13"}},
+      {"key": "total_22", "line": "22.5", "label": "Total games 22.5", "selections": {"Over 22.5": "1.92", "Under 22.5": "1.89"}},
+      {"key": "games_3", "label": "Game handicap", "selections": {"Alex Rowan −3.5": "2.20", "Jordan Vale +3.5": "1.68"}}
+    ]}
+  ]
+}

@@ -28,3 +28,5 @@ If `upstream` already exists, do not add it again. Resolve conflicts by examinin
 Pin the downloaded revision, compare changed files and lock dependencies, back up the correct enrolled database, then run focused tests and browser/read-model smoke against that exact candidate. A Git merge does not prove schema compatibility and is not authorization to run `migrate:fresh`.
 
 [UPDATING.md source contract](https://github.com/riseigaming/rise-open-core/blob/main/UPDATING.md).
+
+For the 72-migration baseline, legacy Sportsbook QA data and the built-in catalog, use the [revision-specific upgrade procedure](https://github.com/riseigaming/rise-open-core/blob/main/UPDATING.md).

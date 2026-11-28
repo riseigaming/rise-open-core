@@ -135,7 +135,7 @@ Two ways to build on the same technology: **Rise Open Core** gives you the open-
 | ChessBet | iframe/API connector | Hosted ChessBet service |
 | Hosting | Self-hosted | Rise-hosted White-label or Turnkey |
 
-The **18,000+ games** are part of the Rise Full commercial provider catalog. Rise Open Core includes eight built-in games in its source distribution.
+The **18,000+ games** are part of the Rise Full commercial provider catalog. First-admin setup adds all eight built-in games to the catalog. Existing installations can add missing entries using [the upgrade procedure](UPDATING.md).
 
 ### What Does Rise Full Add?
 

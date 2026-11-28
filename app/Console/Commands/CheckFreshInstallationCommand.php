@@ -46,6 +46,7 @@ class CheckFreshInstallationCommand extends Command
                     }
                 }
                 if ($tablesAvailable) {
+                    $this->check('legacy standalone Sportsbook table absent', !Schema::hasTable('sportsbook_demo_coupons'));
                     $ledger = DB::table('migrations')->orderBy('migration')->pluck('migration')->all();
                     $this->check('exact '.count($expectedMigrations).' migration ledger', $ledger === $expectedMigrations);
                     $this->checkSchema($contract);

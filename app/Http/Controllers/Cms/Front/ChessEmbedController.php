@@ -23,7 +23,10 @@ class ChessEmbedController extends Controller
     {
         $countries=app(\App\Services\Restrictions\ProductCountryRestrictionGuard::class);
         $decision=$countries->decide($request,'chessbet'); if(!$decision->allowed)return $countries->blockedResponse($request,$decision);
-        $game=\App\Models\CmsGame::with('provider')->where('slug','chess-bet')->firstOrFail();
+        $game=\App\Models\CmsGame::with('provider')->where('slug','chess-bet')->first();
+        if (!$game) {
+            return $this->renderUnavailableShell(trans('catalog.chess_unconfigured'), configurationUnavailable: true);
+        }
         abort_unless(app(\App\Services\Games\CatalogReadService::class)->allowed($game,auth('cms')->user()),404);
         abort_if($game->is_maintenance || $game->provider->is_maintenance,503);
         /** @var CmsUser|null $user */
@@ -33,7 +36,7 @@ class ChessEmbedController extends Controller
             : $this->readiness->guestEmbedState();
 
         if (!$embedShellState['ready']) {
-            return $this->renderUnavailableShell($embedShellState['message'] ?: 'Chess betting is not ready in this environment.');
+            return $this->renderUnavailableShell($embedShellState['message'] ?: trans('catalog.chess_unconfigured'), configurationUnavailable: true);
         }
 
         try {
@@ -51,7 +54,7 @@ class ChessEmbedController extends Controller
         return $this->renderChessEmbedView($viewData);
     }
 
-    protected function renderUnavailableShell(string $message, array $walletSupport = [])
+    protected function renderUnavailableShell(string $message, array $walletSupport = [], bool $configurationUnavailable = false)
     {
         return $this->renderChessEmbedView($this->withDebugViewData([
             'pageTitle' => 'Chess',
@@ -79,6 +82,7 @@ class ChessEmbedController extends Controller
             'iframeTitle' => 'Chess Betting Surface',
             'guestMode' => true,
             'walletSupportContext' => $walletSupport,
+            'configurationUnavailable' => $configurationUnavailable,
         ]));
     }
 

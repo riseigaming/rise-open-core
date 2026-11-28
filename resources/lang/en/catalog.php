@@ -1,5 +1,9 @@
 <?php
 return [
+    'chess_unavailable' => 'Chess is unavailable',
+    'chess_unconfigured' => 'Chess is not configured for this site.',
+    'chess_connection_unavailable' => 'The chess service could not be reached.',
+
     'game_rules' => 'Game rules',
     'guest_preview' => 'Guest preview',
     'guest_preview_note' => 'Explore the table without placing a bet. Sign in and choose a wallet to play.',

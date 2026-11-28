@@ -155,7 +155,8 @@ class AcceptanceService
                             throw new IdempotencyConflictException($idempotencyKey);
                         }
                         $storedContext = $this->wallets->resolveForWallet($actor, $storedWallet, true);
-                        if (!$storedContext) {
+                        if (!$storedContext || (isset($attributes['currency']) && strtoupper($attributes['currency']) !== $storedContext->currency())
+                            || (int) data_get($existing->context, 'request_actor_id', $existing->root_user_id ?: $existing->cms_user_id) !== (int) $actor->id) {
                             throw new IdempotencyConflictException($idempotencyKey);
                         }
                         $selection->loadMissing('quoteVersion');
@@ -324,6 +325,10 @@ class AcceptanceService
 
             $lockedAcceptance->loadMissing(['quoteVersion.event', 'quoteSelection', 'settlement']);
             $this->assertAcceptanceReviewable($lockedAcceptance);
+            if ($lockedAcceptance->acceptance_source === \App\Betting\Demo\SportsbookDemoOffers::SOURCE
+                && !in_array($decision, [BettingAcceptanceDecision::REJECT, BettingAcceptanceDecision::CANCEL], true)) {
+                throw new AcceptanceReviewConflictException('A synthetic Sportsbook selection can only be rejected or cancelled.');
+            }
 
             [$status, $decisionValue, $timestamps] = match ($decision) {
                 BettingAcceptanceDecision::ACCEPT => [
@@ -785,6 +790,10 @@ class AcceptanceService
             return $attributes;
         }
 
+        if (isset($attributes['currency']) && strtoupper((string) $attributes['currency']) !== $walletContext->currency()) {
+            throw new \App\Betting\Exceptions\AdapterVpsAcceptanceException('SPORTSBOOK_CURRENCY_MISMATCH', 'The stake currency must match your active wallet.', 422);
+        }
+
         $actingUser = isset($attributes['cms_user_id']) ? CmsUser::query()->find((int) $attributes['cms_user_id']) : null;
         $activeWallet = $actingUser instanceof CmsUser
             ? $this->activeWallets->resolveForUser($actingUser)
@@ -794,6 +803,7 @@ class AcceptanceService
         $attributes['root_user_id'] = $walletContext->rootWalletId();
         $attributes['currency'] = (string) $walletContext->currency();
         $attributes['context'] = array_merge($attributes['context'] ?? [], $walletContext->auditPayload(), [
+            'request_actor_id' => $actingUser?->id,
             'product_type' => 'sportsbook',
             'wallet_account_id' => $walletContext->walletAccountId(),
             'wallet_type' => $walletContext->walletType(),
