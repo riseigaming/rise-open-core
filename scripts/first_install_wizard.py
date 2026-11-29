@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Rise Open Core local setup guide: source checks and explicitly authorized storage preparation.
 
-The wizard deliberately does NOT enroll DBs, CREATE schema, alter .env, migrate, bootstrap admin,
-run a service, or access a remote provider. See docs/INSTALL_RUN34.md for the human-authorized steps.
+The guide and doctor only inspect prerequisites. Explicit terminal installation
+uses the Run34 orchestration in first_install_local; the browser guide stays read-only
+apart from its existing storage action.
 """
 from __future__ import annotations
 
@@ -110,18 +111,24 @@ def runtime_check(php: str, composer: str) -> tuple[str, dict]:
     return ("PASS" if ok else "BLOCKED"), report
 
 
+def enrollment_path() -> Path:
+    if sys.platform == "darwin":
+        parent = Path("/Library/Application Support/RiseOpenCore/instance-manifests")
+    elif sys.platform.startswith("linux"):
+        parent = Path("/etc/rise-open-core/instance-manifests")
+    else:
+        raise OSError("Root-owned enrollment is unavailable on this platform.")
+    return parent / (hashlib.sha256(str(ROOT).encode()).hexdigest() + ".json")
+
+
 def enrollment_check() -> tuple[str, str]:
     try:
         physical = ROOT.resolve(strict=True)
         if physical != ROOT or ROOT.is_symlink():
             return "BLOCKED", "The application root must match its physical path without symlinks."
-        if sys.platform == "darwin":
-            parent = Path("/Library/Application Support/RiseOpenCore/instance-manifests")
-        elif sys.platform.startswith("linux"):
-            parent = Path("/etc/rise-open-core/instance-manifests")
-        else:
+        if not (sys.platform == "darwin" or sys.platform.startswith("linux")):
             return "BLOCKED", "Root-owned enrollment is unavailable on this platform."
-        f = parent / (hashlib.sha256(str(physical).encode()).hexdigest() + ".json")
+        f = enrollment_path()
         # Match the PHP guard's protected ancestry requirement; a root-owned file
         # inside a replaceable or symlinked parent is not a trusted record.
         for entry in (f, *f.parents):
@@ -260,6 +267,14 @@ def prepare_storage(apply: bool) -> tuple[str, str]:
 
 def diagnostic(php: str, composer: str) -> dict:
     src, src_detail = source_check()
+    if (ROOT / "storage/app/.rise-install").exists():
+        from first_install_local import InstallStop, state_read, verify_sources
+        try:
+            state = state_read(ROOT)
+            verify_sources(ROOT, state["source_sha256"])
+            src, src_detail = "PASS", "Pinned source hashes match the original clean verification."
+        except (InstallStop, OSError, ValueError, KeyError):
+            src, src_detail = "BLOCKED", "Local installation receipt or pinned source could not be verified."
     rt, rt_detail = runtime_check(php, composer)
     enroll, enroll_detail = enrollment_check()
     env, env_detail = env_check()
@@ -327,8 +342,8 @@ def interactive(php: str, composer: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(description="Rise Open Core guided local setup; no automatic database operations")
-    p.add_argument("action", nargs="?", choices=("doctor", "install", "setup", "web-setup"), default="install")
+    p = argparse.ArgumentParser(description="Rise Open Core guided local setup")
+    p.add_argument("action", nargs="?", choices=("guide", "doctor", "install", "setup", "web-setup"), default="guide")
     p.add_argument("subaction", nargs="?", choices=("prepare-storage",))
     p.add_argument("--apply", action="store_true", help="Explicitly create only owned private storage directories")
     p.add_argument("--json", action="store_true", help="Machine-readable read-only doctor output")
@@ -366,6 +381,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if report["overall"] == "READY_FOR_MANUAL_APPLICATION_CHECKS" else 1
     if a.json or a.apply:
         p.error("--json is for doctor; --apply is for setup prepare-storage")
+    if a.action == "install":
+        from first_install_local import install
+        return install(sys.modules[__name__], a.php, a.composer)
     return interactive(a.php, a.composer)
 
 

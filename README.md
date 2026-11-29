@@ -238,11 +238,13 @@ mkdir ../rise-local
 git archive HEAD | tar -xf - -C ../rise-local
 cd ../rise-local
 
-python3 scripts/verify-source-manifest.py SOURCE_SHA256.json
-./rise web-setup --port 18734
+./rise doctor
+./rise install
 ```
 
-The installation guide walks you through an isolated MariaDB environment, configuration, and initial administrator setup.
+The installer checks `SOURCE_SHA256.json` before creating runtime files. Use `./rise web-setup --port 18734` for the optional browser guide.
+
+In a terminal, approve the isolated local installation. Review and run the one printed administrator enrollment command, then run `./rise install` again. The installer verifies the source, takes a native snapshot, applies the migrations and opens the local CMS after first-admin setup.
 
 [Developer Getting Started](docs/START_HERE.md) · [Installation Guide](docs/INSTALL_WIZARD.md) · [Detailed Installation](docs/INSTALL_RUN34.md)
 
