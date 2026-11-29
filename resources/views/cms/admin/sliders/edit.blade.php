@@ -331,7 +331,7 @@
             'selectedPlacement' => $selectedPlacement,
             'placementLabels' => $placementLabels,
         ])
-        <form class="row" id="createForm" action="{{route("cms.admin.sliders.update")}}" method="POST" enctype="multipart/form-data">
+        <form class="row" id="createForm" action="{{route('cms.admin.sliders.update', ['theme' => $selectedThemeScope])}}" method="POST" enctype="multipart/form-data">
             @csrf
             @method("POST")
             <div class="col-sm-12">
@@ -390,7 +390,7 @@
                                            </div>
                                        @endif
                                        <div class="sliderRankHint">{{ __('admin.copy.slider_management_help') }}</div>
-                                       <div class="sliderImageRankList" id="sliderImageRankList" data-rank-sortable data-slider-status-route="{{ route('cms.admin.sliders.bulkAction') }}">
+                                       <div class="sliderImageRankList" id="sliderImageRankList" data-rank-sortable data-slider-status-route="{{ route('cms.admin.sliders.bulkAction', ['theme' => $selectedThemeScope]) }}">
                                            @foreach($uploadedSliderOverview as $overviewItem)
                                                @php($overviewStatus = (int) ($overviewItem['status'] ?? 0))
                                                <div class="sliderImageRankCard {{ (int) $overviewItem['id'] === (int) $slider->id ? 'is-current' : '' }} {{ $overviewStatus === 1 ? 'is-active' : 'is-passive' }}" draggable="true" data-slider-id="{{ $overviewItem['id'] }}" data-status="{{ $overviewStatus }}">
@@ -485,7 +485,7 @@
                         </div>
                         <button type="button" class="btn btn-outline-secondary btn-sm" id="sliderInlineCreateClose">{{ __('admin.ui.close') }}</button>
                     </div>
-                    <div id="inlineSliderCreateForm" data-action="{{ route('cms.admin.sliders.store') }}">
+                    <div id="inlineSliderCreateForm" data-action="{{ route('cms.admin.sliders.store', ['theme' => $selectedThemeScope]) }}">
                         <input type="hidden" id="inlineSliderCreateRankInput" value="{{ $uploadedSliderOverview->count() + 1 }}">
                         <div class="row">
                             <div class="col-sm-12 mb-3">
@@ -757,7 +757,7 @@
 
                     if(response.status == 200){
                         setTimeout(() => {
-                            window.location.href = response.redirect_url || "{{route("cms.admin.sliders.index")}}";
+                            window.location.href = response.redirect_url || @js(route('cms.admin.sliders.index', ['theme' => $selectedThemeScope]));
                         }, 700);
                     }
 

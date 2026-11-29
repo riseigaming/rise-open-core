@@ -2,7 +2,7 @@
 
 
 function frontView($viewPath, $viewData = []){
-    $viewName = \App\Support\CmsThemeResolver::viewName($viewPath, defined('activeTheme') ? activeTheme : null);
+    $viewName = \App\Support\CmsThemeResolver::viewName($viewPath);
 
     return view($viewName, $viewData);
 }

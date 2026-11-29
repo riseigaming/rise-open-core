@@ -8,6 +8,7 @@ use App\Models\CmsLanguage;
 use App\Models\CmsSiteSetting;
 use App\Models\CmsSlider;
 use App\Models\CmsSliderTranslation;
+use App\Support\CmsHomepageSlides;
 use App\Support\CmsThemeResolver;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\Request;
@@ -26,12 +27,12 @@ class SliderController extends Controller
     private const RESPONSIVE_IMAGE_EXTENSIONS = ["jpg", "jpeg", "png", "webp", "avif"];
 
     public function index(Request $request){
+        $themeKey = $this->managedThemeKey();
         if ($request->get("tab") === "archive") {
-            return redirect()->route("cms.admin.sliders.archive");
+            return redirect()->route("cms.admin.sliders.archive", ["theme" => $themeKey]);
         }
 
         $placement = $this->resolvePlacement($request->get("placement", CmsSlider::PLACEMENT_HOME));
-        $themeKey = $this->managedThemeKey();
         $firstSliderId = $this->scopeSliderQuery(CmsSlider::query(), $themeKey)
             ->where("placement", $placement)
             ->orderBy("rank", "ASC")
@@ -39,7 +40,7 @@ class SliderController extends Controller
             ->value("id");
 
         if ($firstSliderId) {
-            return redirect()->route("cms.admin.sliders.edit", ["id" => $firstSliderId]);
+            return redirect()->route("cms.admin.sliders.edit", ["id" => $firstSliderId, "theme" => $themeKey]);
         }
 
         return redirect()->route("cms.admin.sliders.create", [
@@ -173,6 +174,7 @@ class SliderController extends Controller
                     "restore_home_url" => route("cms.admin.sliders.restore", [
                         "id" => $slider->id,
                         "placement" => CmsSlider::PLACEMENT_HOME,
+                        "theme" => $slider->theme_key ?? CmsThemeResolver::NEUTRAL_DEFAULT_THEME,
                     ]),
                 ];
             })
@@ -180,6 +182,7 @@ class SliderController extends Controller
 
         return view("cms.admin.sliders.archive", [
             "archivedSliders" => $archivedSliders,
+            "selectedThemeScope" => $themeKey,
             "selectedPlacement" => "archive",
             "placementLabels" => $this->placementLabels(),
         ]);
@@ -225,7 +228,7 @@ class SliderController extends Controller
                 return response()->json([
                     "status" => 200,
                     "message" => __('admin.copy.record_added'),
-                    "redirect_url" => route("cms.admin.sliders.edit", ["id" => $store->id]),
+                    "redirect_url" => route("cms.admin.sliders.edit", ["id" => $store->id, "theme" => $themeKey]),
                 ]);
             }
             });
@@ -464,7 +467,7 @@ class SliderController extends Controller
             $this->forgetSliderCaches([$oldPlacement, $placement]);
 
             return redirect()
-                ->route("cms.admin.sliders.edit", ["id" => $slider->id])
+                ->route("cms.admin.sliders.edit", ["id" => $slider->id, "theme" => $themeKey])
                 ->with("success", __('admin.dynamic.slider_restored'));
         } catch (\Throwable $th) {
             return redirect()
@@ -535,7 +538,7 @@ class SliderController extends Controller
             $this->storeResponsiveVariant(
                 $request->file($inputName),
                 $imagePath,
-                $this->responsiveVariantImageName($desktopImageName, $variant),
+                CmsHomepageSlides::variantName($desktopImageName, $variant),
             );
         }
     }
@@ -592,24 +595,13 @@ class SliderController extends Controller
         return $contents;
     }
 
-    private function responsiveVariantImageName(string $desktopImageName, string $variant): string
-    {
-        $desktopImageName = basename(str_replace("\\", "/", $desktopImageName));
-        $pathInfo = pathinfo($desktopImageName);
-        $extension = isset($pathInfo["extension"]) ? "." . $pathInfo["extension"] : "";
-        $filename = preg_replace('/[^A-Za-z0-9._-]+/', "-", (string) ($pathInfo["filename"] ?? $desktopImageName));
-        $filename = trim((string) $filename, ".-_");
-
-        return ($filename ?: "slider") . "-" . $variant . $extension;
-    }
-
     private function responsiveImageSetForSlider(CmsSlider $slider): array
     {
         $imageName = $this->resolveSharedImageName($slider);
         $imagePath = $this->resolveSharedImagePath($slider) ?: "sliders";
         $desktopUrl = $this->resolveSliderImageUrl($imagePath, $imageName);
-        $tabletName = filled($imageName) ? $this->responsiveVariantImageName($imageName, "tablet") : null;
-        $mobileName = filled($imageName) ? $this->responsiveVariantImageName($imageName, "mobile") : null;
+        $tabletName = filled($imageName) ? CmsHomepageSlides::variantName($imageName, "tablet") : null;
+        $mobileName = filled($imageName) ? CmsHomepageSlides::variantName($imageName, "mobile") : null;
         $tabletUrl = $this->resolveSliderImageUrl($imagePath, $tabletName);
         $mobileUrl = $this->resolveSliderImageUrl($imagePath, $mobileName);
 
@@ -665,7 +657,7 @@ class SliderController extends Controller
                     "toggle_action" => (int) $slider->status === 1 ? "passive" : "active",
                     "title" => optional($primaryTranslation)->title ?: __('admin.dynamic.untitled_slider'),
                     "has_image" => filled($resolvedImageName),
-                    "edit_url" => route("cms.admin.sliders.edit", ["id" => $slider->id]),
+                    "edit_url" => route("cms.admin.sliders.edit", ["id" => $slider->id, "theme" => $slider->theme_key]),
                     "image_url" => filled($resolvedImageName)
                         ? ($this->resolveSliderImageUrl($resolvedImagePath, $resolvedImageName) ?: asset('cms-assets/blank-placeholder.svg'))
                         : asset('cms-assets/blank-placeholder.svg'),
@@ -760,9 +752,13 @@ class SliderController extends Controller
 
     private function managedThemeKey(): ?string
     {
-        $theme = request()->input('theme', request()->input('theme_key', 'global'));
-        if ($theme !== 'global') throw ValidationException::withMessages(['theme_key' => 'Only Global is available.']);
-        return 'global';
+        $theme = request()->input('theme', request()->input('theme_key', CmsThemeResolver::activePhysicalNamespace()));
+        if (!in_array($theme, CmsThemeResolver::supportedThemeKeys(), true)
+            || ($theme !== CmsThemeResolver::NEUTRAL_DEFAULT_THEME && !$this->themeScopeEnabled())) {
+            throw ValidationException::withMessages(['theme_key' => __('emerald.slider_scope_unavailable')]);
+        }
+
+        return $theme;
     }
 
     private function affectedSliderScopes(array $ids)

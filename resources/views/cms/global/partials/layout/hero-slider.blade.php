@@ -2,64 +2,7 @@
     $globalHeroScope = 'home';
     $globalHeroFallbackHref = route('cms.promotions');
 
-    $globalResolveSliderImage = static function ($path, $name): ?string {
-        $name = ltrim(trim((string) $name), '/');
-        if ($name === '' || str_contains($name, '..') || preg_match('#^[a-z]+://#i', $name)) {
-            return null;
-        }
-
-        $path = trim((string) $path, '/');
-        if (str_contains($path, '..') || preg_match('#^[a-z]+://#i', $path)) {
-            $path = '';
-        }
-
-        $candidates = collect([
-            $path !== '' ? $path . '/' . $name : null,
-            $name,
-            'storage/sliders/' . $name,
-        ])->filter()->unique();
-
-        foreach ($candidates as $candidate) {
-            if (file_exists(public_path($candidate))) {
-                return '/' . $candidate;
-            }
-        }
-
-        return null;
-    };
-
-    $globalHeroSlides = collect($sliders ?? [])->map(function ($slider) use ($globalResolveSliderImage) {
-        $translations = collect(data_get($slider, 'translations', []));
-        $currentTranslation = data_get($slider, 'translation');
-        $imageTranslation = $translations->first(function ($translation) use ($globalResolveSliderImage) {
-            return $globalResolveSliderImage(
-                data_get($translation, 'image_path'),
-                data_get($translation, 'image_name')
-            ) !== null;
-        });
-        $image = $globalResolveSliderImage(data_get($slider, 'image_path'), data_get($slider, 'image_name'))
-            ?: $globalResolveSliderImage(data_get($imageTranslation, 'image_path'), data_get($imageTranslation, 'image_name'));
-
-        $textTranslation = $currentTranslation;
-        if (blank(data_get($textTranslation, 'title')) && blank(data_get($textTranslation, 'description'))) {
-            $textTranslation = $translations->first(function ($translation) {
-                return filled(data_get($translation, 'title')) || filled(data_get($translation, 'description'));
-            }) ?: $currentTranslation ?: $imageTranslation;
-        }
-
-        $href = trim((string) data_get($textTranslation, 'url'));
-        if ($href !== '' && !\App\Support\B1ContentUrl::allowed($href)) {
-            $href = '';
-        }
-
-        return [
-            'id' => data_get($slider, 'id'),
-            'image' => $image,
-            'title' => trim((string) data_get($textTranslation, 'title')),
-            'description' => trim((string) data_get($textTranslation, 'description')),
-            'href' => $href,
-        ];
-    })->filter(fn (array $slide): bool => filled($slide['image']))->values();
+    $globalHeroSlides = \App\Support\CmsHomepageSlides::from($sliders ?? []);
 @endphp
 
 <section class="globalFeatureHero is-{{ $globalHeroScope }}"

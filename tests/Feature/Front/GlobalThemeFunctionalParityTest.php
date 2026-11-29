@@ -229,7 +229,11 @@ final class GlobalThemeFunctionalParityTest extends TestCase
 
     public function test_unknown_theme_missing_view_and_content_destination_fail_closed(): void
     {
-        $this->assertSame(['global'], CmsThemeResolver::supportedThemeKeys());
+        $this->assertSame(['global', 'emerald'], CmsThemeResolver::supportedThemeKeys());
+        $this->assertSame([], CmsThemeResolver::missingRequiredViews('emerald'));
+        $this->assertSame('cms.emerald.home', CmsThemeResolver::viewName('home', 'emerald'));
+        $this->assertSame('cms.global.auth.password-reset', CmsThemeResolver::viewName('auth.password-reset', 'emerald'));
+        $this->assertSame('global', CmsThemeResolver::bootPhysicalNamespace('emerald'));
         $this->assertSame([], CmsThemeResolver::missingRequiredViews('global'));
         foreach (['javascript:alert(1)', '//evil.invalid', '/sportsbook', 'http://evil.invalid', '/cms/page/not-a-policy'] as $url) $this->assertFalse(B1ContentUrl::allowed($url));
         $this->expectException(\InvalidArgumentException::class); CmsThemeResolver::physicalNamespace('winx');

@@ -3,12 +3,19 @@
 @endsection
 @section("content")
     <div class="container">
+       <nav class="nav nav-pills mb-2" aria-label="{{ __('emerald.theme_content') }}">
+           @foreach($themes as $theme)
+               <a class="nav-link @if($theme['key'] === $menuTheme) active @endif"
+                  @if($theme['key'] === $menuTheme) aria-current="page" @endif
+                  href="{{ route('cms.admin.menus.edit', ['theme' => $theme['key'], 'slot' => $slot]) }}">{{ $theme['label'] }}</a>
+           @endforeach
+       </nav>
        @if($slot !== null)
-       <nav class="nav nav-tabs mb-3" aria-label="Global" data-navigation-slots>
+       <nav class="nav nav-tabs mb-3" aria-label="{{ __('global.main_navigation') }}" data-navigation-slots>
            @foreach(['sidebar', 'hero'] as $menuSlot)
                <a class="nav-link {{ $slot === $menuSlot ? 'active' : '' }}"
                   @if($slot === $menuSlot) aria-current="page" @endif
-                  href="{{ route('cms.admin.menus.edit', ['slot' => $menuSlot]) }}">{{ __('navigation.'.$menuSlot) }}</a>
+                  href="{{ route('cms.admin.menus.edit', ['slot' => $menuSlot, 'theme' => $menuTheme]) }}">{{ __('navigation.'.$menuSlot) }}</a>
            @endforeach
        </nav>
        @endif
@@ -156,7 +163,7 @@
                 }
                 let route = "{{route('cms.admin.menus.update')}}";
                 var menu = editor.getString().toString();
-                request("POST", route, {menu:menu, slot: @json($slot)}, (response) => {
+                request("POST", route, {menu:menu, slot: @json($slot), theme: @json($menuTheme)}, (response) => {
                     toastMessage(response.status, response.message);
                     if(response.status == 200){
                         saving = true;

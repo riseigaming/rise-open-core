@@ -440,10 +440,37 @@
 @endsection
 @section('content')
 <div class="container-xl"><div class="card"><div class="card-body">
-    <form class="row" id="createForm" action="{{ route('cms.admin.settings.updateSiteSettings') }}" method="post" enctype="multipart/form-data">
+    <h2>{{ __('admin.b1.settings') }}</h2>
+    <form class="d-flex flex-wrap gap-2 align-items-end mb-4" data-site-settings-form method="post"
+          action="{{ route('cms.admin.settings.updateSiteSettings') }}">
         @csrf
-        <input type="hidden" name="active_theme" value="global"><input type="hidden" name="content_theme" value="global">
-        <div class="col-sm-12"><h2>{{ __('admin.b1.settings') }}</h2></div>
+        <input type="hidden" name="active_theme_change_intent" value="1">
+        <div>
+            <label class="form-label" for="active-theme">{{ __('admin.ui.active_theme') }}</label>
+            <select class="form-select" id="active-theme" name="active_theme">
+                @foreach($themes as $theme)
+                    <option value="{{ $theme['key'] }}" @selected($activeTheme === $theme['key'])
+                        @disabled($theme['key'] !== 'global' && !$theme['activation_ready'] && !\App\Support\CmsThemeResolver::isLocalDevelopmentPreviewAllowed($theme['key']))>
+                        {{ $theme['label'] }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <button class="btn btn-primary" type="submit">{{ __('emerald.apply_theme') }}</button>
+        <span data-settings-feedback role="status"></span>
+    </form>
+
+    <nav class="nav nav-tabs mb-3" aria-label="{{ __('emerald.theme_content') }}">
+        @foreach($themes as $theme)
+            <a class="nav-link @if($theme['key'] === $contentTheme) active @endif"
+               @if($theme['key'] === $contentTheme) aria-current="page" @endif
+               href="{{ route('cms.admin.settings.getSiteSettings', ['content_theme' => $theme['key']]) }}">{{ $theme['label'] }}</a>
+        @endforeach
+    </nav>
+
+    <form class="row" data-site-settings-form action="{{ route('cms.admin.settings.updateSiteSettings') }}" method="post" enctype="multipart/form-data">
+        @csrf
+        <input type="hidden" name="content_theme" value="{{ $contentTheme }}">
         <div class="col-sm-6 mb-3">
             <label class="form-label" for="global-accent">{{ __('content_pages.accent') }}</label>
             <select class="form-select" id="global-accent" name="accent_preset">
@@ -473,7 +500,7 @@
 @endsection
 @section('script')
 <script>
- document.getElementById('createForm').addEventListener('submit', async function(event) {
+ document.querySelectorAll('[data-site-settings-form]').forEach(form => form.addEventListener('submit', async function(event) {
     event.preventDefault();
     const button = this.querySelector('[type="submit"]'), feedback = this.querySelector('[data-settings-feedback]');
     button.disabled = true;
@@ -481,9 +508,15 @@
         const response = await fetch(this.action, {method:'POST', body:new FormData(this), credentials:'same-origin', headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
         const result = await response.json();
         feedback.textContent = result.message || @json(__('admin.copy.unexpected_error'));
-        if (response.ok && Number(result.status) === 200) window.location.reload();
+        if (response.ok && Number(result.status) === 200) {
+            if (form.elements.active_theme) {
+                const url = new URL(window.location.href);
+                url.searchParams.set('content_theme', form.elements.active_theme.value);
+                window.location.assign(url);
+            } else window.location.reload();
+        }
     } catch (error) { feedback.textContent = @json(__('admin.copy.unexpected_error')); }
     finally {button.disabled = false;}
- });
+ }));
 </script>
 @endsection

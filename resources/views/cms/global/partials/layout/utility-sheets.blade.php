@@ -1,6 +1,9 @@
 @php
+    $emeraldUtility = \App\Support\CmsThemeResolver::activePhysicalNamespace() === \App\Support\CmsThemeResolver::EMERALD_THEME;
     $globalUtilityAuthenticated = auth()->guard('cms')->check();
     $globalUtilityThemeSettings = \App\Settings\ThemeSettings::from($siteSetting ?? null);
+    $registerFromMenu = $globalUtilityThemeSettings->homepageHeroUsesInlineRegister()
+        && \App\Settings\ProductSettings::from($siteSetting ?? null)->registrationOpen();
     $globalUtilityLanguages = collect($activeLanguages ?? [])->filter(fn ($language) => filled(data_get($language, 'code')));
     $globalUtilityNormalizeLanguageCode = static function ($value): string {
         $code = strtolower(str_replace('_', '-', trim((string) $value)));
@@ -28,6 +31,12 @@
             </div>
             <button class="globalSheetClose" type="button" data-global-sheet-close aria-label="{{ trans('cms_public.common.close') }}">&times;</button>
         </header>
+        @if($emeraldUtility && !$globalUtilityAuthenticated)
+            <div class="globalSheetActions">
+                <a class="globalPrimaryAction" href="{{ route($registerFromMenu ? 'cms.register' : 'cms.login') }}"
+                   data-global-auth-open="{{ $registerFromMenu ? 'register' : 'login' }}">{{ __('global.open_account') }}</a>
+            </div>
+        @endif
         @foreach(['sidebar', 'hero'] as $globalSlot)
             <div class="globalMenuSheetSection {{ $loop->first ? 'is-first' : '' }}">
                 <span class="globalEyebrow">{{ trans('navigation.'.$globalSlot) }}</span>

@@ -212,7 +212,7 @@ class ChessEmbedService
             'walletAccountId' => $activeWallet?->id,
             'walletCurrency' => $activeWallet?->asset ?: $user->currency,
             'themeHints' => array_filter([
-                'cmsTheme' => defined('activeTheme') ? activeTheme : null,
+                'cmsTheme' => \App\Support\CmsThemeResolver::activePhysicalNamespace(),
                 'layoutMode' => data_get($embedConfig, 'layout_hints.mode'),
                 'compactHeader' => data_get($embedConfig, 'layout_hints.compact_header'),
                 'theme' => data_get($embedConfig, 'layout_hints.theme'),

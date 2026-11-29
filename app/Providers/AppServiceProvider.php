@@ -87,18 +87,16 @@ class AppServiceProvider extends ServiceProvider
 
         if ($cmsSiteSettingsTableAvailable) {
             $setting = CmsSiteSetting::with('translation')->first();
-            $setting = app(CmsThemeSettingOverlay::class)->apply($setting);
+        }
+
+        $requestedTheme = $setting->active_theme ?? env('ACTIVE_THEME', CmsThemeResolver::NEUTRAL_DEFAULT_THEME);
+        $resolvedTheme = CmsThemeResolver::bootPhysicalNamespace($requestedTheme);
+        $this->app->instance('cms.activeTheme', $resolvedTheme);
+
+        if ($setting !== null) {
+            $setting = app(CmsThemeSettingOverlay::class)->apply($setting, $resolvedTheme);
             $this->app->instance('cms.siteSetting', $setting);
         }
-
-        if (!defined('activeTheme')) {
-            $requestedTheme = $setting->active_theme ?? env('ACTIVE_THEME', CmsThemeResolver::NEUTRAL_DEFAULT_THEME);
-            $resolvedTheme = CmsThemeResolver::bootPhysicalNamespace($requestedTheme);
-
-            define('activeTheme', $resolvedTheme);
-        }
-
-        //
 
         View::share([
            "siteSetting" => $setting,

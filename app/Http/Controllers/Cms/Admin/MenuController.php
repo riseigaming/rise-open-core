@@ -7,6 +7,7 @@ use App\Models\CmsLanguage;
 use App\Models\CmsMenu;
 use App\Services\Cms\CmsNavigationService;
 use App\Support\B1ContentUrl;
+use App\Support\CmsThemeResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -15,21 +16,24 @@ class MenuController extends Controller
 {
     public function edit(Request $request, CmsNavigationService $navigation){
         $languages = CmsLanguage::query()->where("status", 1)->get()->toArray();
-        $slot = (string) $request->query('slot', 'sidebar');
-        abort_unless(isset(CmsNavigationService::SCOPES[$slot]), 404);
+        $slot = $request->query('slot', 'sidebar');
+        $theme = $request->query('theme', CmsThemeResolver::activePhysicalNamespace());
+        abort_unless(is_string($slot) && is_string($theme) && $navigation->scopeName($slot, $theme) !== null, 404);
         $menu = (object) ['json' => json_encode($navigation->editorItems(
-            $slot, [], array_column($languages, 'code')
+            $slot, [], array_column($languages, 'code'), $theme
         ), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
         return view("cms.admin.menus.edit", [
             "menu" => $menu,
             "languages" => $languages,
-            'slot' => $slot,
+            'slot' => $slot, 'menuTheme' => $theme, 'themes' => CmsThemeResolver::supportedThemes(),
         ]);
     }
 
-    public function update(Request $request){
+    public function update(Request $request, CmsNavigationService $navigation){
         $slot = $request->input('slot', 'sidebar');
-        if (!is_string($slot) || !isset(CmsNavigationService::SCOPES[$slot])) {
+        $theme = $request->input('theme', CmsThemeResolver::activePhysicalNamespace());
+        $name = is_string($slot) && is_string($theme) ? $navigation->scopeName($slot, $theme) : null;
+        if ($name === null) {
             return response()->json(['status' => 422, 'message' => __('navigation.invalid_menu')], 422);
         }
         if (!$request->filled('menu')) {
@@ -43,7 +47,7 @@ class MenuController extends Controller
             $normalizedMenu = $this->normalizeMenuPayload((string) $request->get('menu'));
             if ($slot !== null) {
                 $ids = [];
-                $saved = CmsMenu::query()->where('name', CmsNavigationService::SCOPES[$slot])->value('json');
+                $saved = CmsMenu::query()->where('name', $name)->value('json');
                 $decoded = json_decode((string) $saved, true);
                 $existing = $this->savedMenuItems(is_array($decoded) ? $decoded : []);
                 $normalizedMenu = $this->normalizeManagedItems($normalizedMenu, $slot, $ids, $existing);
@@ -61,7 +65,7 @@ class MenuController extends Controller
         }
 
         $json = json_encode($normalizedMenu, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-        $update = CmsMenu::updateOrCreate(['name' => CmsNavigationService::SCOPES[$slot]], ['json' => $json]);
+        $update = CmsMenu::updateOrCreate(['name' => $name], ['json' => $json]);
 
         if($update){
             return response()->json([

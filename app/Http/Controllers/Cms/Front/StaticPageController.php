@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Cms\Front;
 use App\Http\Controllers\Controller;
 use App\Models\CmsContentPage;
 use App\Services\Localization\LocalizedCopyResolver;
-use App\Support\CmsThemeResolver;
 use App\Support\WinxInformationPages;
 
 class StaticPageController extends Controller
@@ -25,12 +24,6 @@ class StaticPageController extends Controller
             $page = CmsContentPage::publishedAtSlug($pageName)->firstOrFail();
             return view('cms.global.content.custom-page', ['copy' => $page->localizedCopy(app()->getLocale())]);
         }
-        $viewName = CmsThemeResolver::viewName('content.' . $pageName, defined('activeTheme') ? activeTheme : null);
-
-        if (! view()->exists($viewName)) {
-            abort(404);
-        }
-
         $copyKey = [
             'terms-conditions' => 'terms',
             'privacy-policy' => 'privacy',
@@ -47,7 +40,6 @@ class StaticPageController extends Controller
 
     public function information(LocalizedCopyResolver $localizedCopy)
     {
-        abort_unless(in_array(CmsThemeResolver::activePhysicalNamespace(), ['global'], true), 404);
         $informationSections = [];
         foreach (WinxInformationPages::PAGES as $id => $definition) {
             $resolved = $localizedCopy->resolve('legal', $definition['copy'], app()->getLocale());

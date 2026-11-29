@@ -1,5 +1,10 @@
 <!doctype html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php
+    $shellTheme = \App\Support\CmsThemeResolver::activePhysicalNamespace();
+    $shellDefinition = \App\Support\CmsThemeResolver::themeDefinition($shellTheme);
+    $mobileNavType = \App\Settings\ThemeSettings::from($siteSetting ?? null)->mobileNavigationType();
+@endphp
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-cms-theme="{{ $shellTheme }}">
 <head>
     @include('cms.global.partials.vendor-runtime')
     @include('cms.partials.customer-placeholder-style')
@@ -15,7 +20,7 @@
     @endauth
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0b1017">
+    <meta name="theme-color" content="{{ $shellDefinition['theme_color'] }}">
     <meta name="csrfToken" content="{{ csrf_token() }}">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $contentPageTitle ?? $learnSeoTitle ?? $siteTitle }}</title>
@@ -25,10 +30,16 @@
     <link rel="stylesheet" href="{{ asset('cms-assets/themes/global/journeys.css') }}?v={{ filemtime(public_path('cms-assets/themes/global/journeys.css')) }}">
     <script defer src="{{ asset('cms-assets/themes/global/journeys.js') }}"></script>
     @stack('head')
+    @foreach($shellDefinition['stylesheets'] as $stylesheet)
+        <link rel="stylesheet" href="{{ asset($stylesheet) }}?v={{ filemtime(public_path($stylesheet)) }}">
+    @endforeach
+    @foreach($shellDefinition['scripts'] as $script)
+        <script defer src="{{ asset($script) }}?v={{ filemtime(public_path($script)) }}"></script>
+    @endforeach
 </head>
-<body class="globalThemeShell" data-global-accent="{{ \App\Models\CmsThemeSetting::normalizeAccentPreset(optional($siteSetting)->accent_preset) }}">
+<body class="globalThemeShell" data-mobile-nav="{{ $mobileNavType }}" data-global-accent="{{ \App\Models\CmsThemeSetting::normalizeAccentPreset(optional($siteSetting)->accent_preset) }}">
 <div class="globalAppFrame" data-global-shell>
-    @include('cms.global.partials.layout.menu')
+    @include(\App\Support\CmsThemeResolver::viewName('partials.layout.menu'))
 
     <main class="globalMain" id="global-main">
         @yield('pageContent')

@@ -8,6 +8,7 @@ use App\Models\CmsLanguage;
 use App\Models\CmsSiteSetting;
 use App\Models\CmsSiteSettingTranslation;
 use App\Models\CmsThemeSetting;
+use App\Support\CmsThemeResolver;
 use App\Support\CmsThemeSettingOverlay;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -18,14 +19,17 @@ class SettingController extends Controller
 
     public function siteSettings(Request $request)
     {
-        $request->validate(['content_theme' => 'sometimes|in:global']);
+        $input = $request->validate(['content_theme' => ['sometimes', Rule::in(CmsThemeResolver::supportedThemeKeys())]]);
+        $activeTheme = CmsThemeResolver::activePhysicalNamespace();
+        $contentTheme = $input['content_theme'] ?? $activeTheme;
         $languages = CmsLanguage::query()->where('status', 1)->get()->toArray();
         $setting = CmsSiteSetting::with('translations')->firstOrFail();
-        $contentSetting = app(CmsThemeSettingOverlay::class)->apply(clone $setting);
+        $contentSetting = app(CmsThemeSettingOverlay::class)->apply(clone $setting, $contentTheme);
         return view('cms.admin.settings.site-settings', [
             'languages' => $languages, 'setting' => $contentSetting,
             'transData' => $contentSetting->translations->keyBy('cms_language_id')->toArray(),
-            'contentTheme' => 'global',
+            'contentTheme' => $contentTheme, 'activeTheme' => $activeTheme,
+            'themes' => CmsThemeResolver::supportedThemes(),
         ]);
     }
 
@@ -38,7 +42,8 @@ class SettingController extends Controller
             return response()->json(['status' => 422, 'message' => 'Unsupported B1 settings field.'], 422);
         }
         $input = $request->validate([
-            'active_theme' => 'sometimes|in:global', 'content_theme' => 'sometimes|in:global',
+            'active_theme' => ['sometimes', Rule::in(CmsThemeResolver::supportedThemeKeys())],
+            'content_theme' => ['sometimes', Rule::in(CmsThemeResolver::supportedThemeKeys())],
             'active_theme_change_intent' => 'sometimes|boolean', 'register_status' => 'sometimes|boolean',
             'account_mail_status' => 'sometimes|in:active,passive',
             'homepage_hero_auth_mode' => 'sometimes|in:login,register', 'mobile_nav_type' => 'sometimes|in:type_1,type_2',
@@ -50,18 +55,37 @@ class SettingController extends Controller
             'langContent.*.site_title' => 'sometimes|nullable|string|max:255',
             'langContent.*.site_description' => 'sometimes|nullable|string|max:65535',
         ]);
+        $activeTheme = CmsThemeResolver::activePhysicalNamespace();
+        $newTheme = $input['active_theme'] ?? null;
+        $contentTheme = $input['content_theme'] ?? $activeTheme;
         $logo = null;
         try {
-            if ($request->hasFile('logo')) {
-                $logo = LogoUploadHelper::upload($request->file('logo'), 'global-' . Str::uuid(), 'settings/logos', 256, 131);
+            if ($newTheme !== null && $newTheme !== $activeTheme && empty($input['active_theme_change_intent'])) {
+                throw new \InvalidArgumentException(__('emerald.confirm_switch'));
             }
-            \Illuminate\Support\Facades\DB::transaction(function () use ($input, $logo): void {
+            if ($newTheme !== null && !empty($input['active_theme_change_intent'])) {
+                CmsThemeResolver::assertActivationReady($newTheme);
+            }
+            if ($request->hasFile('logo')) {
+                $logo = LogoUploadHelper::upload($request->file('logo'), $contentTheme . '-' . Str::uuid(), 'settings/logos', 256, 131);
+            }
+            \Illuminate\Support\Facades\DB::transaction(function () use ($input, $logo, $newTheme, $contentTheme): void {
                 $setting = CmsSiteSetting::query()->lockForUpdate()->firstOrFail();
-                $data = array_intersect_key($input, array_flip(['active_theme', 'register_status', 'account_mail_status',
+                $data = array_intersect_key($input, array_flip(['register_status', 'account_mail_status',
                     'homepage_hero_auth_mode', 'mobile_nav_type', 'topbar_fullscreen_status', 'topbar_logout_status']));
-                if ($logo !== null) $data['logo'] = $logo;
-                $setting->fill($data)->save();
-                $theme = CmsThemeSetting::query()->firstOrNew(['theme_key' => 'global']);
+                if ($newTheme !== null && !empty($input['active_theme_change_intent'])) {
+                    $data['active_theme'] = $newTheme;
+                }
+                if ($logo !== null && $contentTheme === CmsThemeResolver::NEUTRAL_DEFAULT_THEME) {
+                    $data['logo'] = $logo;
+                }
+                if ($data !== []) {
+                    $setting->fill($data)->save();
+                }
+                if ($logo === null && !isset($input['accent_preset']) && empty($input['langContent'])) {
+                    return;
+                }
+                $theme = CmsThemeSetting::query()->firstOrNew(['theme_key' => $contentTheme]);
                 if ($logo !== null) $theme->logo = $logo;
                 if (isset($input['accent_preset'])) {
                     $theme->accent_preset = $input['accent_preset'];
@@ -70,16 +94,21 @@ class SettingController extends Controller
                 foreach ($input['langContent'] ?? [] as $content) {
                     $languageId = (int) $content['cms_language_id'];
                     $values = array_intersect_key($content, array_flip(['site_title', 'site_description']));
-                    CmsSiteSettingTranslation::query()->updateOrCreate([
-                        'cms_setting_id' => $setting->id, 'cms_language_id' => $languageId,
-                    ], $values);
+                    if ($contentTheme === CmsThemeResolver::NEUTRAL_DEFAULT_THEME) {
+                        CmsSiteSettingTranslation::query()->updateOrCreate([
+                            'cms_setting_id' => $setting->id, 'cms_language_id' => $languageId,
+                        ], $values);
+                    }
                     $translations[(string) $languageId] = array_merge($translations[(string) $languageId] ?? [], $values);
                 }
                 $theme->translations = $translations;
                 $theme->save();
             });
-            foreach (['siteSetting', 'cms_front_home:site_setting', 'cms_theme_setting:global'] as $key) cache()->forget($key);
-            $fresh = app(CmsThemeSettingOverlay::class)->apply(CmsSiteSetting::with('translation')->firstOrFail());
+            foreach (['siteSetting', 'cms_front_home:site_setting', 'cms_theme_setting:'.$contentTheme] as $key) cache()->forget($key);
+            $fresh = CmsSiteSetting::with('translation')->firstOrFail();
+            $resolved = CmsThemeResolver::bootPhysicalNamespace($fresh->active_theme);
+            app()->instance('cms.activeTheme', $resolved);
+            $fresh = app(CmsThemeSettingOverlay::class)->apply($fresh, $resolved);
             app()->instance('cms.siteSetting', $fresh);
             \Illuminate\Support\Facades\View::share('siteSetting', $fresh);
             return response()->json(['status' => 200, 'message' => __('admin.b1.settings_saved')]);

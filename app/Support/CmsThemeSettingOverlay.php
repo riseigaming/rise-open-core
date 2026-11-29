@@ -10,13 +10,14 @@ use Illuminate\Support\Facades\Schema;
 
 class CmsThemeSettingOverlay
 {
-    public function apply(?CmsSiteSetting $setting): ?CmsSiteSetting
+    public function apply(?CmsSiteSetting $setting, ?string $theme = null): ?CmsSiteSetting
     {
         if (! $setting) {
             return null;
         }
 
-        $themeKey = CmsThemeResolver::supportedThemePublicKey($setting->getAttribute('active_theme'));
+        $themeKey = CmsThemeResolver::supportedThemePublicKey($theme
+            ?? CmsThemeResolver::bootPhysicalNamespace($setting->getAttribute('active_theme')));
         if (! $this->themeSettingsTableAvailable()) {
             return $setting;
         }
@@ -50,14 +51,16 @@ class CmsThemeSettingOverlay
         }
 
         $translation = $setting->getRelation('translation');
-        if (! $translation instanceof CmsSiteSettingTranslation) {
+        $languageId = (int) ($translation?->cms_language_id ?? session('currentLanguageId', 1));
+        $overrides = $themeSetting->translationForLanguageId($languageId);
+        if ($translation === null && $overrides === []) {
             return;
         }
 
-        $setting->setRelation(
-            'translation',
-            $this->translatedCopy($translation, $themeSetting->translationForLanguageId((int) $translation->cms_language_id))
-        );
+        $setting->setRelation('translation', $this->translatedCopy(
+            $translation ?? $this->newTranslation($setting, $languageId),
+            $overrides
+        ));
     }
 
     private function applyLoadedTranslations(CmsSiteSetting $setting, CmsThemeSetting $themeSetting): void
@@ -71,9 +74,22 @@ class CmsThemeSettingOverlay
             return;
         }
 
-        $setting->setRelation('translations', $translations->map(function (CmsSiteSettingTranslation $translation) use ($themeSetting): CmsSiteSettingTranslation {
-            return $this->translatedCopy($translation, $themeSetting->translationForLanguageId((int) $translation->cms_language_id));
-        }));
+        $translations = $translations->keyBy('cms_language_id');
+        foreach (array_keys($themeSetting->translations ?? []) as $languageId) {
+            $translations[$languageId] ??= $this->newTranslation($setting, (int) $languageId);
+        }
+
+        $setting->setRelation('translations', $translations->map(fn (CmsSiteSettingTranslation $translation) =>
+            $this->translatedCopy($translation, $themeSetting->translationForLanguageId((int) $translation->cms_language_id))
+        )->values());
+    }
+
+    private function newTranslation(CmsSiteSetting $setting, int $languageId): CmsSiteSettingTranslation
+    {
+        return new CmsSiteSettingTranslation([
+            'cms_setting_id' => $setting->getKey(),
+            'cms_language_id' => $languageId,
+        ]);
     }
 
     private function translatedCopy(CmsSiteSettingTranslation $translation, array $overrides): CmsSiteSettingTranslation

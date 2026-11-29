@@ -4,6 +4,7 @@ namespace App\Services\Cms;
 
 use App\Models\CmsMenu;
 use App\Support\B1ContentUrl;
+use App\Support\CmsThemeResolver;
 use Illuminate\Support\Facades\Schema;
 
 class CmsNavigationService
@@ -11,21 +12,35 @@ class CmsNavigationService
     public const SCOPES = ['sidebar' => 'global_sidebar', 'hero' => 'global_hero'];
 
 
-    public function stored(string $scope): ?array
+    public function scopeName(string $scope, string $theme): ?string
     {
-        if (!isset(self::SCOPES[$scope]) || !Schema::hasTable('cms_menus')) {
+        if (!isset(self::SCOPES[$scope]) || !in_array($theme, CmsThemeResolver::supportedThemeKeys(), true)) {
             return null;
         }
 
-        $json = CmsMenu::query()->where('name', self::SCOPES[$scope])->value('json');
-        $items = is_string($json) ? json_decode($json, true) : null;
-
-        return is_array($items) && ($items === [] || array_keys($items) === range(0, count($items) - 1)) ? $items : null;
+        return $theme === CmsThemeResolver::NEUTRAL_DEFAULT_THEME ? self::SCOPES[$scope] : $theme.'_'.$scope;
     }
 
-    public function editorItems(string $scope, array $legacy, array $locales): array
+    public function stored(string $scope, ?string $theme = null): ?array
     {
-        $saved = $this->stored($scope);
+        $theme ??= CmsThemeResolver::activePhysicalNamespace();
+        $name = $this->scopeName($scope, $theme);
+        if ($name === null || !Schema::hasTable('cms_menus')) {
+            return null;
+        }
+
+        $json = CmsMenu::query()->where('name', $name)->value('json');
+        if ($json === null && $theme !== CmsThemeResolver::NEUTRAL_DEFAULT_THEME) {
+            $json = CmsMenu::query()->where('name', self::SCOPES[$scope])->value('json');
+        }
+        $items = is_string($json) ? json_decode($json, true) : null;
+
+        return is_array($items) && array_is_list($items) ? $items : null;
+    }
+
+    public function editorItems(string $scope, array $legacy, array $locales, ?string $theme = null): array
+    {
+        $saved = $this->stored($scope, $theme);
         if ($saved !== null) {
             return $saved;
         }

@@ -10,13 +10,25 @@ final class CmsThemeResolver
     public const NEUTRAL_DEFAULT_THEME = 'global';
     public const FALLBACK_THEME = 'global';
 
-    private const SUPPORTED_THEMES = ['global' => [
-        'key' => 'global', 'label' => 'Global', 'physical_namespace' => 'global',
-        'status' => 'candidate', 'capability_profile' => 'global',
-        'activation_ready' => false, 'preview_image' => null,
-    ]];
+    public const EMERALD_THEME = 'emerald';
+
+    private const SUPPORTED_THEMES = [
+        'global' => [
+            'key' => 'global', 'label' => 'Global', 'physical_namespace' => 'global',
+            'status' => 'candidate', 'capability_profile' => 'global',
+            'activation_ready' => false, 'preview_image' => null, 'inherits_global' => false,
+            'theme_color' => '#0b1017', 'stylesheets' => [], 'scripts' => [],
+        ],
+        self::EMERALD_THEME => [
+            'key' => self::EMERALD_THEME, 'label' => 'Emerald', 'physical_namespace' => self::EMERALD_THEME,
+            'status' => 'candidate', 'capability_profile' => 'global',
+            'activation_ready' => false, 'preview_image' => 'cms-assets/themes/emerald/portal.webp',
+            'inherits_global' => true, 'theme_color' => '#081d20',
+            'stylesheets' => ['cms-assets/themes/emerald/emerald.css'],
+            'scripts' => ['cms-assets/themes/emerald/lobby.js'],
+        ],
+    ];
     private const REQUIRED_LOGICAL_VIEWS = ['index', 'home', 'promotions', 'promotion-detail', 'sessions', 'information', 'auth.layout', 'auth.edit-password', 'auth.password-forgot', 'auth.password-reset', 'partials.layout.menu', 'partials.layout.footer', 'partials.layout.auth-sheet', 'partials.layout.account-sheet', 'partials.layout.utility-sheets', 'partials.layout.hero-slider', 'content.terms-conditions', 'content.privacy-policy', 'content.betting-rules', 'content.responsible-gaming', 'content.cookie', 'content.provably-fair'];
-    private const THEME_ALIASES = [];
 
     public static function normalize(?string $theme): string
     {
@@ -27,10 +39,7 @@ final class CmsThemeResolver
 
     public static function physicalNamespace(?string $theme): string
     {
-        if (strtolower(self::normalize($theme)) !== 'global') {
-            throw new \InvalidArgumentException('Unknown B1 theme.');
-        }
-        return 'global';
+        return self::requireDefinition($theme)['physical_namespace'];
     }
 
     public static function supportedThemeKeys(): array
@@ -52,6 +61,12 @@ final class CmsThemeResolver
         }
 
         return self::SUPPORTED_THEMES[$normalizedTheme] ?? null;
+    }
+
+    private static function requireDefinition(?string $theme): array
+    {
+        return self::themeDefinition($theme)
+            ?? throw new \InvalidArgumentException('Unknown B1 theme.');
     }
 
     public static function capabilityProfile(?string $theme): ?string
@@ -76,57 +91,49 @@ final class CmsThemeResolver
             throw new \InvalidArgumentException('Theme is not declared in the supported theme registry.');
         }
 
-        if (! ($definition['activation_ready'] ?? false) && ! self::isLocalDevelopmentPreviewAllowed($theme)) {
+        if ($definition['key'] !== self::NEUTRAL_DEFAULT_THEME
+            && ! self::isActivationReady($theme) && ! self::isLocalDevelopmentPreviewAllowed($theme)) {
             throw new \InvalidArgumentException('Theme has not passed the production launch-readiness gate.');
         }
     }
 
-    /**
-     * Permit the unfinished Global shell to be benchmarked only against a local DB.
-     * This does not change its registry readiness or permit production activation.
-     */
     public static function isLocalDevelopmentPreviewAllowed(?string $theme): bool
     {
         $connection = (string) config('database.default');
         $host = (string) config("database.connections.{$connection}.host");
 
-        return self::supportedThemePublicKey($theme) === 'global'
+        return self::themeDefinition($theme) !== null
             && app()->environment('local')
             && in_array($host, ['127.0.0.1', 'localhost', '::1'], true);
     }
 
     public static function supportedThemePublicKey(?string $theme): string
     {
-        return self::physicalNamespace($theme);
+        return self::requireDefinition($theme)['key'];
     }
 
     public static function resolveExistingPhysicalNamespace(?string $theme): string
     {
         $namespace = self::physicalNamespace($theme);
-        if (!View::exists("cms.$namespace.index")) {
-            throw new \RuntimeException('Required Global layout is missing.');
-        }
+        self::viewName('index', $namespace);
+
         return $namespace;
     }
 
-    /**
-     * Fail closed when a persisted Global preview reaches a non-local runtime.
-     * Keep default and WinX boot selection exactly as before. Never mutate settings.
-     */
     public static function bootPhysicalNamespace(?string $theme): string
     {
-        if (self::supportedThemePublicKey($theme) === 'global'
-            && ! self::isActivationReady($theme)
-            && ! self::isLocalDevelopmentPreviewAllowed($theme)) {
-            return self::resolveExistingPhysicalNamespace(self::NEUTRAL_DEFAULT_THEME);
-        }
+        try {
+            self::assertActivationReady($theme);
 
-        return self::resolveExistingPhysicalNamespace($theme);
+            return self::resolveExistingPhysicalNamespace($theme);
+        } catch (\InvalidArgumentException $exception) {
+            return self::resolveExistingPhysicalNamespace(self::FALLBACK_THEME);
+        }
     }
 
     public static function activePhysicalNamespace(): string
     {
-        return defined('activeTheme') ? (string) activeTheme : self::LEGACY_DEFAULT_THEME;
+        return app()->bound('cms.activeTheme') ? app('cms.activeTheme') : self::NEUTRAL_DEFAULT_THEME;
     }
 
     public static function themeViewName(string $viewPath, ?string $theme = null): string
@@ -146,11 +153,20 @@ final class CmsThemeResolver
 
     public static function viewName(string $viewPath, ?string $theme = null): string
     {
+        $theme ??= self::activePhysicalNamespace();
         $name = self::themeViewName($viewPath, $theme);
-        if (!View::exists($name)) {
-            throw new \RuntimeException('Required Global view is missing: ' . $viewPath);
+        if (View::exists($name)) {
+            return $name;
         }
-        return $name;
+
+        if (self::themeDefinition($theme)['inherits_global']) {
+            $name = self::themeViewName($viewPath, self::FALLBACK_THEME);
+            if (View::exists($name)) {
+                return $name;
+            }
+        }
+
+        throw new \RuntimeException('Required CMS view is missing: '.$viewPath);
     }
 
     public static function requiredLogicalViews(): array
@@ -162,10 +178,15 @@ final class CmsThemeResolver
     {
         $physicalNamespace = self::physicalNamespace($theme);
 
-        return array_values(array_filter(
-            self::REQUIRED_LOGICAL_VIEWS,
-            fn (string $viewPath): bool => ! View::exists(self::themeViewName($viewPath, $physicalNamespace))
-        ));
+        return array_values(array_filter(self::REQUIRED_LOGICAL_VIEWS, function (string $viewPath) use ($physicalNamespace): bool {
+            try {
+                self::viewName($viewPath, $physicalNamespace);
+
+                return false;
+            } catch (\RuntimeException $exception) {
+                return true;
+            }
+        }));
     }
 
     public static function hasRequiredViews(?string $theme): bool
