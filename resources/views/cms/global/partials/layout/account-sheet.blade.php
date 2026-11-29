@@ -27,6 +27,9 @@
             <nav class="globalAccountSheetLinks" aria-label="{{ trans('global.account_tools') }}">
                 @if($panelRoute)<a href="{{ route($panelRoute) }}"><span>CMS</span><b aria-hidden="true">&rarr;</b></a>@endif
                 <a href="{{ route('cms.front.sessions') }}" data-global-sessions-entry data-global-sheet-initial-focus><span>{{ trans('global.sessions') }}</span><b aria-hidden="true">&rarr;</b></a>
+                @if(\App\Support\CmsThemeResolver::activePhysicalNamespace() === \App\Support\CmsThemeResolver::EMERALD_THEME)
+                    <a href="{{ route('cms.wallet.index') }}"><span>{{ __('emerald.wallet') }}</span><b aria-hidden="true">&rarr;</b></a>
+                @endif
                 @if(config('nova_payments.enabled') && app(\App\Services\Payments\NovaDepositService::class)->availableRail($globalAccountUser))
                     <a href="{{ route('cms.wallet.nova.index') }}"><span>Nova</span><b aria-hidden="true">&rarr;</b></a>
                 @endif

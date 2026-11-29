@@ -11,6 +11,7 @@ final class CmsThemeResolver
     public const FALLBACK_THEME = 'global';
 
     public const EMERALD_THEME = 'emerald';
+    public const INSTALL_DEFAULT_THEME = self::EMERALD_THEME;
 
     private const SUPPORTED_THEMES = [
         'global' => [

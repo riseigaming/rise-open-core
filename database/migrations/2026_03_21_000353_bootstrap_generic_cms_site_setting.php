@@ -23,7 +23,7 @@ class BootstrapGenericCmsSiteSetting extends Migration
         DB::transaction(static function (): void {
             $settingId = DB::table('cms_site_settings')->insertGetId([
                 'default_lang' => 'tr',
-                'active_theme' => 'global',
+                'active_theme' => 'emerald',
                 'register_status' => 0,
                 'created_at' => now(),
                 'updated_at' => now(),

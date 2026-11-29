@@ -57,7 +57,8 @@ class ReadmeEditorialContract(unittest.TestCase):
         body = README.read_text()
         self.assertIn("git archive HEAD", body)
         self.assertIn("SOURCE_SHA256.json", body)
-        self.assertIn("./rise web-setup --port", body)
+        self.assertIn("./rise doctor", body)
+        self.assertIn("./rise install", body)
         self.assertIn("docs/INSTALL_WIZARD.md", body)
 
     def test_architecture_requirements_and_contributing(self):

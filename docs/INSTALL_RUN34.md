@@ -1,6 +1,6 @@
 # Local installation runbook
 
-Extract the exact published revision into a new, empty `git archive` export. Run `python3 scripts/verify-source-manifest.py SOURCE_SHA256.json` before creating `.env`, vendor files, or runtime files. Stop if the manifest does not match. The [wizard guide](INSTALL_WIZARD.md) explains source selection and the browser workflow.
+Extract the exact published revision into a new, empty `git archive` export. Run `python3 scripts/verify-source-manifest.py SOURCE_SHA256.json` before creating `.env`, vendor files, or runtime files. Stop if the manifest does not match. The [wizard guide](INSTALL_WIZARD.md) explains source selection and how `./rise install` runs the existing commands after the instance is ready.
 
 This guide applies only to a new, isolated MariaDB instance. Run PHP, Composer, and the HTTP server as a normal OS user. The OS administrator separately creates the root-owned enrollment record. Do not use another installation's database, credentials, dumps, or runtime files.
 
@@ -90,7 +90,7 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-In a private editor, set `APP_ENV=local`, `APP_DEBUG=false`, Global, `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, the independently verified `DB_PORT`, `DB_DATABASE=rise_b1_candidate`, new database credentials, an empty `DB_SOCKET`, and the appropriate `APP_URL`. Preserve the file session/cache, database queue, and local egress defaults. Generate `APP_KEY` only once for a new installation.
+In a private editor, set `APP_ENV=local`, `APP_DEBUG=false`, `ACTIVE_THEME=emerald`, `DB_CONNECTION=mysql`, `DB_HOST=127.0.0.1`, the independently verified `DB_PORT`, `DB_DATABASE=rise_b1_candidate`, new database credentials, an empty `DB_SOCKET`, and the appropriate `APP_URL`. Preserve the file session/cache, database queue, and local egress defaults. Generate `APP_KEY` only once for a new installation.
 
 ```sh
 "$RISE_PHP" artisan key:generate --no-interaction
@@ -163,7 +163,7 @@ RISE_HTTP_PORT=18990 # Choose a free port matching APP_URL.
 "$RISE_PHP" artisan serve --host=127.0.0.1 --port="$RISE_HTTP_PORT" --no-reload
 ```
 
-Expect **72 migrations**, the first admin, EN/TR/ES enabled with English as default and UTC system time, Global, registration initially disabled, and exit status 0 from the neutral checker. Enter the installation country ISO2 code and name, a supported fiat currency (TRY, USD or EUR), and new admin credentials interactively. There is no fixed or default password. A second bootstrap is rejected, and bootstrap is subject to the enrollment guard. Match the HTTP port to APP_URL. The normal application user must be able to write to `storage` and `bootstrap/cache`.
+Expect **72 migrations**, the first admin, EN/TR/ES enabled with English as default and UTC system time, Emerald, registration initially disabled, and exit status 0 from the neutral checker. Enter the installation country ISO2 code and name, a supported fiat currency (TRY, USD or EUR), and new admin credentials interactively. There is no fixed or default password. A second bootstrap is rejected, and bootstrap is subject to the enrollment guard. Match the HTTP port to APP_URL. The normal application user must be able to write to `storage` and `bootstrap/cache`.
 
 <a id="5-bağımsız-kişinin-tamamlayacağı-cms-işi"></a>
 
@@ -172,13 +172,13 @@ Expect **72 migrations**, the first admin, EN/TR/ES enabled with English as defa
 1. Verify that a guest visiting `/cms/admin` is redirected to sign-in and that the actual login form, CSRF, and cookie allow admin access.
 2. Save the site title, description, and logo. In a new guest session, verify the Global DOM and decoded image and check them again after refreshing.
 3. Save the sidebar and hero menu with TR/EN destinations. Verify that the visible link opens the correct local page.
-4. Upload, order, and edit two sliders. Verify the first image and title in Global.
+4. Upload, order, and edit two sliders. Verify the first image and title in the active theme.
 5. Save promotion content in TR/EN. Verify the updated content in the modal and on the detail page.
 6. Save a new language name and code. Read them back from the list and database, and verify that TR remains the default. Adding language metadata does not automatically translate the interface.
 7. Enable registration in the CMS and create a new synthetic member. As the member, open a canonical TRY wallet from the wallet screen. As admin, create a promotion code through `/cms/admin/finance?customer_id=<actual_id>`, then redeem it as the member. The second redemption must add no credit. Verify the transaction and ledger entries and read back the balance. Use only synthetic sample data in this workflow.
 
 8. In the CMS admin's **Content Pages** section, create a synthetic draft with the slug `kurulum-ornek-rehber`. Enter different titles and body text for TR/EN/ES, for example “Kurulum rehberi”, “Setup guide”, and “Guía de instalación”, with a `<strong>` example in the body. On reopening, the fields should persist and the draft URL should return 404. Publish the page and save `/cms/page/kurulum-ornek-rehber` as the destination for all three languages in the existing sidebar menu. Select the languages in separate guest sessions and open the page through the menu. Verify the correct title and formatting. After unpublishing, the page should return 404 and the menu link should be hidden, while the admin menu record should persist.
-9. In site settings, select **Mavi** or **Nane** as the Global accent color. Refresh the settings page to verify the selection, and check Global in a separate guest session. To restore the default, choose the existing **Varsayılan** preset.
+9. In site settings, switch to **Global** to check the other theme. Select **Mavi** or **Nane** as the Global accent color. Refresh the settings page to verify the selection, and check Global in a separate guest session. To restore the Global accent, choose the existing **Varsayılan** preset. Switch back to **Emerald** to restore the initial theme.
 
 `app:install:check` applies to the initial default installation. After changing the title, logo, language, or registration settings, review the changed defaults separately and do not conceal schema, route, or runtime errors. Check content persistence by saving it, reopening it, and viewing it in a separate guest session.
 

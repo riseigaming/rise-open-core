@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'wallet' => 'Cartera',
+    'open_wallet' => 'Abrir cartera',
+    'open_game' => 'Abrir juego',
+    'wallet_states' => [
+        'unavailable' => 'Saldo no disponible',
+        'available' => 'Saldo disponible',
+        'empty' => 'Sin saldo disponible',
+        'missing' => 'Sin cartera activa',
+    ],
+    'game_wallet' => [
+        'unavailable' => 'Verifica el estado de tu cartera.',
+        'empty' => 'Necesitas saldo disponible para jugar.',
+        'missing' => 'Abre o selecciona una cartera antes de jugar.',
+        'member_only' => 'Este juego requiere una cuenta de jugador.',
+    ],
     'hero_title' => 'Explora el lobby de juegos',
     'hero_description' => 'Descubre juegos de mesa, tragamonedas y juegos rápidos.',
     'explore_games' => 'Ver juegos',

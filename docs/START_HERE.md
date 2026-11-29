@@ -23,7 +23,7 @@ The source is covered by Apache-2.0. Rise Full is a separate commercial distribu
 
 ## First installation
 
-Select the exact published revision and verify `SOURCE_SHA256.json` in a clean `git archive` export before creating runtime files. The [installation runbook](INSTALL_RUN34.md) covers a new, isolated MariaDB instance, root-owned enrollment created by the OS administrator, a real snapshot, and first-admin setup. Stop if source hashes or instance identity do not match.
+Select the exact published revision and create a clean `git archive` export. Run `./rise doctor` for a read-only check, then `./rise install` to start the guided installation with Emerald as the default theme. The [installation runbook](INSTALL_RUN34.md) covers a new, isolated MariaDB instance, root-owned enrollment created by the OS administrator, a real snapshot, and first-admin setup. Stop if source hashes or instance identity do not match.
 
 Installation requires no Nova, ChessBet, or real provider account. Use local fixtures to develop integrations. Separately assess the provider agreement and operating requirements before using remote services or real funds. See [rights and limits](REVIEW_RIGHTS_AND_LIMITS.md).
 

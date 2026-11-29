@@ -47,7 +47,9 @@ final class CmsThemeResolverTest extends TestCase
         self::assertSame('global', CmsThemeResolver::bootPhysicalNamespace('unknown-theme'));
 
         $this->app->instance('env', 'local');
-        self::assertSame('emerald', CmsThemeResolver::bootPhysicalNamespace('emerald'));
+        self::assertSame('emerald', CmsThemeResolver::bootPhysicalNamespace(CmsThemeResolver::INSTALL_DEFAULT_THEME));
+        self::assertSame('global', CmsThemeResolver::bootPhysicalNamespace(CmsThemeResolver::LEGACY_DEFAULT_THEME));
+        self::assertSame('global', CmsThemeResolver::bootPhysicalNamespace(null));
 
         config(['database.connections.mysql.host' => 'remote.invalid']);
         self::assertSame('global', CmsThemeResolver::bootPhysicalNamespace('emerald'));

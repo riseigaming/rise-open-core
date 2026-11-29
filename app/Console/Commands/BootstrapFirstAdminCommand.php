@@ -6,6 +6,7 @@ use App\Models\CmsUser;
 use App\Models\CmsUserType;
 use App\Services\Security\CmsPasswordIntegrityService;
 use App\Services\Security\RegistrationInputPolicy;
+use App\Support\CmsThemeResolver;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -112,13 +113,13 @@ class BootstrapFirstAdminCommand extends Command
                 $setting = $settings->first();
                 if (!$setting) {
                     $settingId = DB::table('cms_site_settings')->insertGetId([
-                        'active_theme' => 'global', 'default_lang' => 'en', 'register_status' => 0,
+                        'active_theme' => CmsThemeResolver::INSTALL_DEFAULT_THEME, 'default_lang' => 'en', 'register_status' => 0,
                         'account_mail_status' => 'active', 'chat_status' => 'passive',
                         'balance_status' => 'passive', 'splash_status' => 'passive',
                         'created_at' => $now, 'updated_at' => $now,
                     ]);
                 } else {
-                    if ($setting->active_theme !== 'global' || (int) $setting->register_status !== 0 || !in_array($setting->default_lang, ['en', 'tr'], true)
+                    if (!in_array($setting->active_theme, CmsThemeResolver::supportedThemeKeys(), true) || (int) $setting->register_status !== 0 || !in_array($setting->default_lang, ['en', 'tr'], true)
                         || $setting->account_mail_status !== 'active') throw new RuntimeException('Existing base setting is not the neutral B1 baseline.');
                     $settingId = $setting->id;
                 }

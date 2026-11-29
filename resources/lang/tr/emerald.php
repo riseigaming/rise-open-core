@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'wallet' => 'Cüzdan',
+    'open_wallet' => 'Cüzdanı aç',
+    'open_game' => 'Oyunu aç',
+    'wallet_states' => [
+        'unavailable' => 'Bakiye gösterilemiyor',
+        'available' => 'Kullanılabilir bakiye',
+        'empty' => 'Bakiye yok',
+        'missing' => 'Etkin cüzdan yok',
+    ],
+    'game_wallet' => [
+        'unavailable' => 'Cüzdan durumunu kontrol et.',
+        'empty' => 'Oynamak için kullanılabilir bakiyen olmalı.',
+        'missing' => 'Oynamak için Cüzdan sayfasından bir cüzdan aç veya seç.',
+        'member_only' => 'Bu oyun bir oyuncu hesabıyla açılabilir.',
+    ],
     'hero_title' => 'Oyun lobisini keşfet',
     'hero_description' => 'Masa oyunlarına, slotlara ve hızlı oyunlara göz at.',
     'explore_games' => 'Oyunlara göz at',

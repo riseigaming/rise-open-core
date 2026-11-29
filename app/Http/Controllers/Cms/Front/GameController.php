@@ -7,6 +7,8 @@ use App\Services\Restrictions\ProductCountryRestrictionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use App\Support\CatalogFilters;
+use App\Support\CmsThemeResolver;
+use App\Support\EmeraldWalletStatus;
 
 class GameController extends Controller
 {
@@ -25,7 +27,12 @@ class GameController extends Controller
         $decision=$countries->decide($r,'casino');if (!$decision->allowed) return $countries->blockedResponse($r,$decision);
         $game=CmsGame::with('provider')->where('slug',$slug)->firstOrFail();abort_unless($catalog->allowed($game,auth('cms')->user()),404);
         $filters=CatalogFilters::validate($r);
-        return response()->view('cms.global.games.detail',compact('game','filters'))->header('Cache-Control','private, no-store');
+        $user = auth('cms')->user();
+        $emeraldWalletStatus = $user && CmsThemeResolver::activePhysicalNamespace() === CmsThemeResolver::EMERALD_THEME
+            ? EmeraldWalletStatus::forUser($user)
+            : null;
+
+        return response()->view('cms.global.games.detail',compact('game','filters','emeraldWalletStatus'))->header('Cache-Control','private, no-store');
     }
     public function launch(Request $r,string $slug,CatalogReadService $catalog,ProductCountryRestrictionGuard $countries)
     {

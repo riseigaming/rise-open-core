@@ -1,5 +1,8 @@
 @php
     $user = auth('cms')->user();
+    if ($user) {
+        $emeraldWalletStatus ??= \App\Support\EmeraldWalletStatus::forUser($user);
+    }
     $themeSettings = \App\Settings\ThemeSettings::from($siteSetting ?? null);
     $registrationOpen = \App\Settings\ProductSettings::from($siteSetting ?? null)->registrationOpen();
     $brand = trim((string) data_get($siteSetting, 'translation.site_title')) ?: 'Rise Open Core';
@@ -100,7 +103,13 @@
         <button class="globalIconAction is-mobile-menu" type="button" data-global-sheet-open="menu" aria-label="{{ __('cms_public.shell.open_menu') }}"><span class="globalNavGlyph is-more" aria-hidden="true"></span></button>
         @if($themeSettings->topbarFullscreenVisible())<button class="globalIconAction" type="button" data-global-fullscreen-toggle aria-label="{{ __('global.toggle_fullscreen') }}"><span class="globalFullscreenGlyph" aria-hidden="true"></span></button>@endif
         @if($user)
-            <a class="globalAccountAction" href="{{ route('cms.front.sessions') }}" data-global-account-open aria-controls="global-account-sheet" aria-expanded="false"><span class="globalAccountAvatar" aria-hidden="true"></span><span>{{ $user->username }}</span></a>
+            <a class="globalWalletAction emeraldWalletAction" href="{{ route('cms.wallet.index') }}" data-wallet-state="{{ $emeraldWalletStatus->state }}">
+                <span>
+                    <small>{{ __('emerald.wallet_states.'.$emeraldWalletStatus->state) }}</small>
+                    @if($emeraldWalletStatus->balance !== null)<strong dir="ltr">{{ $emeraldWalletStatus->balance }}</strong>@endif
+                </span>
+            </a>
+            <a class="globalAccountAction" href="{{ route('cms.front.sessions') }}" data-global-account-open aria-label="{{ $user->username }}" aria-controls="global-account-sheet" aria-expanded="false"><span class="globalAccountAvatar" aria-hidden="true"></span><span>{{ $user->username }}</span></a>
             @if($themeSettings->topbarLogoutVisible())<a class="globalIconAction" href="{{ route('cms.logout') }}" aria-label="{{ __('cms_public.shell.logout') }}"><span class="globalLogoutGlyph" aria-hidden="true"></span></a>@endif
         @else
             <a class="globalTextAction" href="{{ route('cms.login') }}" data-global-auth-open="login">{{ __('global.log_in') }}</a>

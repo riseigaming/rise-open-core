@@ -1,6 +1,21 @@
 <?php
 
 return [
+    'wallet' => 'Wallet',
+    'open_wallet' => 'Open wallet',
+    'open_game' => 'Open game',
+    'wallet_states' => [
+        'unavailable' => 'Balance unavailable',
+        'available' => 'Available balance',
+        'empty' => 'No available balance',
+        'missing' => 'No active wallet',
+    ],
+    'game_wallet' => [
+        'unavailable' => 'Check your wallet status.',
+        'empty' => 'You need an available balance to play.',
+        'missing' => 'Open or select a wallet before playing.',
+        'member_only' => 'This game requires a player account.',
+    ],
     'hero_title' => 'Explore the game lobby',
     'hero_description' => 'Explore a different table, spin, or quick game.',
     'explore_games' => 'Browse games',

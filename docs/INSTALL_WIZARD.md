@@ -1,6 +1,6 @@
 # Local installation wizard
 
-`./rise` shows the installation steps and checks the source and environment. `./rise web-setup` opens a loopback browser guide for the same process. Create the database, perform root-owned enrollment, take a snapshot, install dependencies, run migrations, and set up the first admin in your terminal using the [detailed runbook](INSTALL_RUN34.md).
+`./rise doctor` checks the source and prerequisites without writing to the installation. `./rise install` guides the terminal installation. The [detailed runbook](INSTALL_RUN34.md) provides the native MariaDB provisioning, preflight, and root-owned enrollment steps.
 
 ## Prepare the source
 
@@ -14,12 +14,20 @@ git status --short
 mkdir ../rise-local
 git archive --format=tar HEAD | tar -xf - -C ../rise-local
 cd ../rise-local
-python3 scripts/verify-source-manifest.py SOURCE_SHA256.json
-./rise doctor --json
+./rise doctor
 ./rise install
 ```
 
-Use the verifier only in a clean export, before adding `.git`, vendor files, `.env`, or runtime files. Stop if the manifest is missing or mismatched. Do not generate replacement hashes to bypass a mismatch. The `doctor` report covers preliminary checks only.
+Run the initial checks in a clean export, before adding vendor files, `.env`, or runtime files. Stop if the manifest is missing or mismatched. The doctor's exit status indicates whether the source and tools are ready to start.
+
+## Finish in the terminal
+
+1. Confirm the installer prompt. Rise verifies the clean manifest and prepares private storage and a mode-0600 `.env` template.
+2. Prepare a new MariaDB instance and empty schema, then enroll the reviewed instance with the OS administrator using sections 2–3 of the [runbook](INSTALL_RUN34.md). Run the native preflight before creating the schema and database user. The application and installer run as your normal OS user.
+3. Edit the private `.env` for the dedicated credentials, reviewed TCP port, and local HTTP port. Rerun `./rise install`. It installs the locked dependencies, verifies the enrolled target, captures and checks a native dump, generates the key if missing, and runs the guarded migrations.
+4. Enter the first administrator details at the existing terminal prompt. The installer runs `app:install:check` and starts the loopback CMS. Open the address printed in the terminal and verify your login. The site starts in Emerald on the standard local profile.
+
+`ACTION_REQUIRED` identifies a step that needs your input. `BLOCKED` identifies an unverified source or target. `FAILED` identifies a command that did not finish. Keep the same source directory, private state, and verified snapshot when retrying. The installer rechecks the source manifest and MariaDB identity, and skips completed migrations and admin creation. If the schema contains an incomplete migration ledger, review it using the runbook before attempting any recovery.
 
 ## Open the browser guide
 
@@ -41,7 +49,7 @@ The web guide's only write operation is **Prepare private storage**. The clean s
 
 In the terminal, use `./rise setup prepare-storage` for a dry run and `./rise setup prepare-storage --apply` to apply it explicitly. This operation grants no database privileges.
 
-Create `.env` with mode 0600 without overwriting an existing file, and edit it in a private editor. Generate APP_KEY only once for a new installation, after the locked vendor dependencies are in place. Never enter a password, key, dump, or OS administrator password in the browser.
+For manual installation, create `.env` with mode 0600 without overwriting an existing file. Generate APP_KEY only once for a new installation, after the locked vendor dependencies are in place. Enter all passwords only in the terminal or a private editor.
 
 ## Next steps
 

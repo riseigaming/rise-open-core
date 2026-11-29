@@ -214,7 +214,8 @@ NOVA_PAYMENTS_REMOTE_CREDIT_ENABLED=true
                 if args[:2] == ["mariadb", "--version"]:
                     return 0, "mariadb version synthetic"
                 return 127, ""
-            with mock.patch.object(wizard, "safe_call", side_effect=fake):
+            with mock.patch.object(wizard, "safe_call", side_effect=fake), \
+                 mock.patch.object(wizard.shutil, "which", return_value="/fixture/command"):
                 return wizard.runtime_check("php", "composer")
 
         good, report = simulate(0)
@@ -252,17 +253,60 @@ NOVA_PAYMENTS_REMOTE_CREDIT_ENABLED=true
             self.assertEqual(wizard.main(["setup", "prepare-storage", "--apply"]), 1)
         mutated.assert_not_called()
 
-    def test_interactive_storage_write_requires_explicit_yes(self):
-        with mock.patch.object(wizard, "source_check", return_value=("PASS", "verified")), \
-             mock.patch.object(wizard, "runtime_check", return_value=("PASS", {"php": "8.5.4"})), \
-             mock.patch.object(wizard, "storage_status", return_value=("NOT_READY", "storage missing")), \
-             mock.patch.object(wizard, "enrollment_check", return_value=("NOT_READY", "not enrolled")), \
-             mock.patch.object(wizard, "env_check", return_value=("NOT_READY", "no local env")), \
-             mock.patch.object(wizard, "prepare_storage", return_value=("PASS", "created")) as apply_storage, \
-             mock.patch.object(wizard.sys.stdin, "isatty", return_value=True), \
-             mock.patch("builtins.input", side_effect=["e", "q", "q"]):
+    def test_install_requires_consent_before_writing_private_files(self):
+        with mock.patch.object(wizard.sys.stdin, "isatty", return_value=True), \
+             mock.patch("builtins.input", return_value="n"), \
+             mock.patch.object(wizard, "prepare_storage") as prepare:
             self.assertEqual(wizard.interactive("php", "composer"), 2)
-        apply_storage.assert_called_once_with(True)
+        prepare.assert_not_called()
+        self.assertEqual(list(self.root.iterdir()), [])
+
+    def test_creates_a_private_template_and_resumes_without_overwriting_it(self):
+        (self.root / wizard.MANIFEST).write_text("{}")
+        (self.root / ".env.example").write_text("APP_KEY=\n")
+        with mock.patch.object(wizard.sys.stdin, "isatty", return_value=True), \
+             mock.patch("builtins.input", return_value="y"), \
+             mock.patch.object(wizard, "source_check", return_value=("PASS", "verified")), \
+             mock.patch.object(wizard, "runtime_check", return_value=("PASS", {})), \
+             mock.patch.object(wizard, "enrollment_check", return_value=("NOT_READY", "no enrollment")), \
+             mock.patch.object(wizard, "safe_call", return_value=(0, "PASS: source")), \
+             mock.patch.object(wizard, "run_install_command") as command:
+            self.assertEqual(wizard.interactive("php", "composer"), 2)
+            private_env = self.root / ".env"
+            self.assertEqual(stat.S_IMODE(private_env.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE((self.root / "DB_BACKUPS").stat().st_mode), 0o700)
+            private_env.write_text("APP_KEY=example-kept\n")
+            self.assertEqual(wizard.interactive("php", "composer"), 2)
+            self.assertEqual(private_env.read_text(), "APP_KEY=example-kept\n")
+            (self.root / wizard.MANIFEST).write_text('{"changed": true}')
+            self.assertEqual(wizard.interactive("php", "composer"), 1)
+        command.assert_not_called()
+
+    def test_resume_blocks_an_existing_schema_before_any_artisan_write(self):
+        for path in (self.root / "vendor", self.root / "storage"):
+            path.mkdir()
+        (self.root / wizard.INSTALL_RECEIPT).touch()
+        (self.root / "vendor/autoload.php").touch()
+        (self.root / ".env").touch()
+        with mock.patch.object(wizard.sys.stdin, "isatty", return_value=True), \
+             mock.patch("builtins.input", return_value="y"), \
+             mock.patch.object(wizard, "load_install_progress", return_value={"dependencies": True}), \
+             mock.patch.object(wizard, "runtime_check", return_value=("PASS", {})), \
+             mock.patch.object(wizard, "enrollment_check", return_value=("PASS_RECORD_ONLY", "checked")), \
+             mock.patch.object(wizard, "env_check", return_value=("PASS_CONFIG_ONLY", "checked")), \
+             mock.patch.object(wizard, "read_install_target", return_value={"state": "needs_admin", "instance": "fixture"}), \
+             mock.patch.object(wizard, "run_install_command") as command:
+            self.assertEqual(wizard.interactive("php", "composer"), 1)
+        command.assert_not_called()
+
+    def test_modified_snapshot_blocks_resume(self):
+        backup = self.root / "DB_BACKUPS"
+        backup.mkdir(mode=0o700)
+        dump = backup / "tmp-test-rise_b1_candidate.sql"
+        dump.write_text("simulated corruption")
+        dump.chmod(0o600)
+        with self.assertRaisesRegex(wizard.InstallStop, "snapshot changed"):
+            wizard.verify_install_snapshot({"snapshot": {"name": dump.name, "bytes": dump.stat().st_size, "sha256": "0" * 64}})
 
     def test_installer_cannot_accept_apply_or_json_flag(self):
         with self.assertRaises(SystemExit):

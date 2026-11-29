@@ -89,7 +89,9 @@ class AppServiceProvider extends ServiceProvider
             $setting = CmsSiteSetting::with('translation')->first();
         }
 
-        $requestedTheme = $setting->active_theme ?? env('ACTIVE_THEME', CmsThemeResolver::NEUTRAL_DEFAULT_THEME);
+        $requestedTheme = $setting === null
+            ? env('ACTIVE_THEME', CmsThemeResolver::INSTALL_DEFAULT_THEME)
+            : $setting->active_theme;
         $resolvedTheme = CmsThemeResolver::bootPhysicalNamespace($requestedTheme);
         $this->app->instance('cms.activeTheme', $resolvedTheme);
 
