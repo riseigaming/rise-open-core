@@ -63,7 +63,7 @@
                     </details>
                 @else
                     <a class="globalRailLink" href="{{ $item['href'] }}" target="{{ $item['target'] }}" rel="noopener noreferrer"
-                       @if($navigation->isCurrent($item['href'])) aria-current="page" @endif>
+                       @if($navigation->isCurrent($item['href'])) aria-current="page" @endif aria-label="{{ $item['text'] }}">
                         <span class="emeraldRailIcon" aria-hidden="true">{{ $icons[$item['icon']] ?? '›' }}</span>
                         <span class="globalRailLinkLabel">{{ $item['text'] }}</span>
                     </a>
@@ -73,15 +73,18 @@
     </nav>
     @if($globalRailLanguages->isNotEmpty())
         <div class="globalRailLanguageCard emeraldRailLanguage" aria-label="{{ __('cms_public.shell.language_selection') }}" data-global-active-language="{{ $globalRailLocale }}">
-            <button class="globalRailLanguageTrigger globalCompactAction" type="button" data-global-popover-open="language" aria-controls="global-language-popover" aria-expanded="false">
-                <span>{{ $languageName }}</span><strong>{{ strtoupper($globalRailLocale) }}</strong><span aria-hidden="true">⌄</span>
+            <button class="globalRailLanguageTrigger globalCompactAction" type="button" data-global-popover-open="language" aria-controls="global-language-popover" aria-expanded="false"
+                    aria-label="{{ __('global.choose_language') }} ({{ $languageName }})">
+                <span class="emeraldLanguageName">{{ $languageName }}</span>
+                <strong>{{ strtoupper($globalRailLocale) }}</strong>
+                <span class="emeraldLanguageChevron" aria-hidden="true">⌄</span>
             </button>
         </div>
     @endif
 </aside>
 
 <header class="globalTopShell emeraldHeader">
-    <a class="globalMobileBrand" href="{{ route('cms.front.home') }}">
+    <a class="globalMobileBrand" href="{{ route('cms.front.home') }}" aria-label="{{ $brand }}">
         @if($logo)<img src="{{ $logo }}" alt="" width="32" height="32">@else<span class="globalBrandIcon" aria-hidden="true"><span></span></span>@endif
         <strong>{{ $brand }}</strong>
     </a>
@@ -101,7 +104,7 @@
             @if($themeSettings->topbarLogoutVisible())<a class="globalIconAction" href="{{ route('cms.logout') }}" aria-label="{{ __('cms_public.shell.logout') }}"><span class="globalLogoutGlyph" aria-hidden="true"></span></a>@endif
         @else
             <a class="globalTextAction" href="{{ route('cms.login') }}" data-global-auth-open="login">{{ __('global.log_in') }}</a>
-            @if($registrationOpen)<a class="globalPrimaryAction" href="{{ route('cms.register') }}" data-global-auth-open="register">{{ __('cms_public.auth.create_account_cta') }}</a>@endif
+            @if($registrationOpen)<a class="globalPrimaryAction emeraldRegisterAction" href="{{ route('cms.register') }}" data-global-auth-open="register">{{ __('cms_public.auth.register_cta') }}</a>@endif
         @endif
     </div>
 </header>

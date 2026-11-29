@@ -1,4 +1,5 @@
 @php
+    $isEmeraldAuth = \App\Support\CmsThemeResolver::activePhysicalNamespace() === \App\Support\CmsThemeResolver::EMERALD_THEME;
     $globalAuthRegistrationOpen = \App\Settings\ProductSettings::from($siteSetting ?? null)->registrationOpen();
     $globalAuthInitialMode = session('open_register_modal') && $globalAuthRegistrationOpen ? 'register' : 'login';
     $globalAuthShouldOpen = (bool) (session('open_login_modal') || session('open_register_modal') || session('auth_error'));
@@ -21,21 +22,23 @@
         <header class="globalSheetHeader">
             <div>
                 <span class="globalEyebrow">{{ trans('global.account_access') }}</span>
-                <h2 id="global-auth-title">{{ trans('global.continue_with_global') }}</h2>
+                <h2 id="global-auth-title">{{ trans($isEmeraldAuth ? 'global.continue_with_your_account' : 'global.continue_with_global') }}</h2>
             </div>
             <button class="globalSheetClose" type="button" data-global-sheet-close aria-label="{{ trans('cms_public.common.close') }}">&times;</button>
         </header>
 
-        <p class="globalSheetDescription" id="global-auth-description">{{ trans('global.use_the_verified_account_flow_without_leaving_the_current_product') }}</p>
+        <p class="globalSheetDescription" id="global-auth-description">
+            {{ trans($globalAuthRegistrationOpen ? 'global.use_the_verified_account_flow_without_leaving_the_current_product' : 'cms_public.auth.register_closed') }}
+        </p>
 
-        <div class="globalSheetTabs" role="tablist" aria-label="{{ trans('cms_public.shell.membership') }}">
-            <button type="button" role="tab" data-global-auth-mode="login" aria-controls="global-auth-login-panel">{{ trans('global.log_in') }}</button>
-            @if($globalAuthRegistrationOpen)
-                <button type="button" role="tab" data-global-auth-mode="register" aria-controls="global-auth-register-panel">{{ trans('cms_public.auth.create_account_cta') }}</button>
-            @endif
-        </div>
+        @if($globalAuthRegistrationOpen)
+            <div class="globalSheetTabs" role="tablist" aria-label="{{ trans('cms_public.shell.membership') }}">
+                <button type="button" id="global-auth-login-tab" role="tab" data-global-auth-mode="login" aria-controls="global-auth-login-panel">{{ trans('global.log_in') }}</button>
+                <button type="button" id="global-auth-register-tab" role="tab" data-global-auth-mode="register" aria-controls="global-auth-register-panel">{{ trans($isEmeraldAuth ? 'cms_public.auth.register_cta' : 'cms_public.auth.create_account_cta') }}</button>
+            </div>
+        @endif
 
-        <div id="global-auth-login-panel" data-global-auth-panel="login" role="tabpanel">
+        <div id="global-auth-login-panel" data-global-auth-panel="login" @if($globalAuthRegistrationOpen) role="tabpanel" aria-labelledby="global-auth-login-tab" @endif>
             @if(session('auth_error'))
                 <p class="globalFormNotice" role="alert">{{ session('auth_error') }}</p>
             @endif
@@ -61,7 +64,7 @@
         </div>
 
         @if($globalAuthRegistrationOpen)
-            <div id="global-auth-register-panel" data-global-auth-panel="register" role="tabpanel" hidden>
+            <div id="global-auth-register-panel" data-global-auth-panel="register" role="tabpanel" aria-labelledby="global-auth-register-tab" hidden>
                 @if($globalRegisterCountries->isEmpty() || $globalRegisterCurrencies->isEmpty())
                     <div class="globalNotice is-warning" role="alert">
                         <strong>{{ trans('global.registration_is_temporarily_unavailable') }}</strong>
@@ -114,7 +117,12 @@
                         </div>
                         <label class="globalCheckRow">
                             <input type="checkbox" name="accept_terms" value="1" required>
-                            <span>{{ trans('global.i_am_at_least_18_and_accept_the') }}<a href="{{ route('cms.staticPage', ['pageName' => 'privacy-policy']) }}">{{ trans('cms_public.legal_pages.privacy_policy.title') }}</a> and <a href="{{ route('cms.staticPage', ['pageName' => 'terms-conditions']) }}">{{ trans('global.terms_and_conditions') }}</a>.</span>
+                            <span>
+                                {{ trans('global.i_am_at_least_18_and_accept_the') }}
+                                <a href="{{ route('cms.staticPage', ['pageName' => 'privacy-policy']) }}">{{ trans('cms_public.legal_pages.privacy_policy.title') }}</a>
+                                {{ trans('global.and') }}
+                                <a href="{{ route('cms.staticPage', ['pageName' => 'terms-conditions']) }}">{{ trans('global.terms_and_conditions') }}</a>.
+                            </span>
                         </label>
                         <p class="globalFormNotice" role="alert" data-global-register-feedback hidden></p>
                         @include('cms.partials.registration-turnstile')
