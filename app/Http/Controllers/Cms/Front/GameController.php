@@ -6,14 +6,16 @@ use App\Services\Games\CatalogReadService;
 use App\Services\Restrictions\ProductCountryRestrictionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Validation\Rule;
+use App\Support\CatalogFilters;
+use App\Support\CmsThemeResolver;
+use App\Support\EmeraldWalletStatus;
 
 class GameController extends Controller
 {
     public function index(Request $r,CatalogReadService $catalog,ProductCountryRestrictionGuard $countries)
     {
         $decision=$countries->decide($r,'casino'); if (!$decision->allowed) return $countries->blockedResponse($r,$decision);
-        $filters=$this->filters($r);
+        $filters=CatalogFilters::validate($r);
         $all=$catalog->items('casino_all_games',auth('cms')->user());
         $providers=$all->pluck('provider')->unique('id')->sortBy('name');
         $items=$catalog->items('casino_all_games',auth('cms')->user(),$filters);$page=(int)($filters['page']??1);
@@ -24,14 +26,13 @@ class GameController extends Controller
     {
         $decision=$countries->decide($r,'casino');if (!$decision->allowed) return $countries->blockedResponse($r,$decision);
         $game=CmsGame::with('provider')->where('slug',$slug)->firstOrFail();abort_unless($catalog->allowed($game,auth('cms')->user()),404);
-        $filters=$this->filters($r);
-        return response()->view('cms.global.games.detail',compact('game','filters'))->header('Cache-Control','private, no-store');
-    }
-    private function filters(Request $request): array
-    {
-        // Only reconstruct local catalog queries; never trust a return URL or Referer.
-        return $request->validate(['q'=>'nullable|string|max:100', 'provider'=>'nullable|integer|exists:providers,id',
-            'type'=>['nullable',Rule::in(array_keys(CmsGame::TYPES))], 'page'=>'nullable|integer|min:1|max:100000']);
+        $filters=CatalogFilters::validate($r);
+        $user = auth('cms')->user();
+        $emeraldWalletStatus = $user && CmsThemeResolver::activePhysicalNamespace() === CmsThemeResolver::EMERALD_THEME
+            ? EmeraldWalletStatus::forUser($user)
+            : null;
+
+        return response()->view('cms.global.games.detail',compact('game','filters','emeraldWalletStatus'))->header('Cache-Control','private, no-store');
     }
     public function launch(Request $r,string $slug,CatalogReadService $catalog,ProductCountryRestrictionGuard $countries)
     {

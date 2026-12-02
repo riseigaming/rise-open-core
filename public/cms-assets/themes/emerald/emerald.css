@@ -1,0 +1,668 @@
+:root[data-cms-theme="emerald"] {
+    --global-bg: #081d20;
+    --global-rail: #07171a;
+    --global-surface: #102b2e;
+    --global-surface-strong: #15383c;
+    --global-surface-soft: #0b2427;
+    --global-border: #224349;
+    --global-border-strong: #38606a;
+    --global-text: #f0f8f1;
+    --global-muted: #a4bdbe;
+    --global-accent: #c6f487;
+    --global-accent-ink: #102426;
+    --global-focus-ring: 0 0 0 3px #c6f48766;
+    --global-content-max: 1504px;
+    --global-radius: 10px;
+    --emerald-catalog-panel: #0e3033;
+}
+
+@media (min-width: 1181px) {
+    :root[data-cms-theme="emerald"] {
+        --global-rail-width: clamp(222px, 12.5vw, 240px);
+        --global-top-height: 63px;
+    }
+}
+
+[data-cms-theme="emerald"] .globalTopShell,
+[data-cms-theme="emerald"] .globalFooterShell { background: var(--global-rail); }
+[data-cms-theme="emerald"] .globalTopShell { padding-inline: clamp(16px, 2.2vw, 38px); }
+[data-cms-theme="emerald"] .globalRailBrand { padding-inline: 4px; gap: 7px; font-size: 16px; }
+[data-cms-theme="emerald"] .globalRailBrand .globalBrandIcon { flex: 0 0 27px; width: 27px; height: 27px; }
+[data-cms-theme="emerald"] .globalRailLanguageTrigger { justify-content: flex-start; gap: 8px; }
+[data-cms-theme="emerald"] .globalRailLanguageTrigger span:first-child { margin-inline-end: auto; }
+[data-cms-theme="emerald"] .globalTopNavigation .globalTextAction { border-color: transparent; font-weight: 650; }
+[data-cms-theme="emerald"] .globalTopNavigation .globalTextAction[aria-current="page"] { border-color: var(--global-border-strong); }
+[data-cms-theme="emerald"] .globalRailBrandText {
+    max-width: 148px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+[data-cms-theme="emerald"] .globalBrandIcon {
+    border: 1px solid var(--global-border-strong);
+    border-radius: 9px;
+    background: #284334;
+    color: var(--global-accent);
+}
+[data-cms-theme="emerald"] .globalRailLink[aria-current="page"],
+[data-cms-theme="emerald"] .globalTopNavigation a[aria-current="page"] {
+    border-color: var(--global-border-strong);
+    background: var(--global-surface-strong);
+    color: var(--global-accent);
+}
+[data-cms-theme="emerald"] .globalRailLink .journeyNavIcon { color: var(--global-accent); }
+[data-cms-theme="emerald"] :is(.globalRailAccountMini, .globalRailLanguageCard, .globalSheetPanel, .globalPopoverPanel, .globalMobileBottomNav) {
+    background: var(--global-surface);
+    border-color: var(--global-border);
+}
+[data-cms-theme="emerald"] :is(.globalAppFrame, .globalMain) { min-width: 0; }
+[data-cms-theme="emerald"] .globalMain { padding: clamp(18px, 1.65vw, 30px) clamp(16px, 2vw, 36px); }
+[data-cms-theme="emerald"] .globalTopActions .globalPrimaryAction {
+    background: var(--global-accent);
+    color: var(--global-accent-ink);
+    border: 1px solid transparent;
+}
+[data-cms-theme="emerald"] :is(a, button, input, select):focus-visible {
+    outline: 2px solid var(--global-accent);
+    outline-offset: 2px;
+}
+[data-cms-theme="emerald"] .catalogCard { background: var(--global-surface); }
+
+.emeraldTopSearch {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    min-height: 40px;
+    border: 1px solid var(--global-border);
+    border-radius: var(--global-radius);
+    background: var(--global-surface-soft);
+}
+.emeraldSearchIcon {
+    position: relative;
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+}
+.emeraldSearchIcon::after {
+    content: "";
+    position: absolute;
+    width: 6px;
+    height: 2px;
+    right: -5px;
+    bottom: -2px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.emeraldRail {
+    padding-inline: 13px;
+    container-type: inline-size;
+}
+.emeraldRailNav {
+    display: flex;
+    min-width: 0;
+    overflow-x: hidden;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: 16px;
+}
+.emeraldProducts {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 6px;
+}
+.emeraldProducts > .globalRailLink {
+    justify-content: center;
+    gap: 5px;
+    min-height: 38px;
+    padding: 4px;
+    font-size: .73rem;
+    font-weight: 680;
+    background: var(--global-surface-soft);
+    border: 1px solid var(--global-border);
+}
+.emeraldRailLinks {
+    display: grid;
+    gap: 3px;
+    margin-top: 0;
+}
+.emeraldRailLinks .globalRailLink {
+    min-height: 43px;
+    padding-inline: 8px;
+    font-size: .86rem;
+    font-weight: 550;
+}
+.emeraldRailIcon {
+    display: grid;
+    flex: 0 0 19px;
+    place-items: center;
+    color: var(--global-muted);
+    font-size: 1.05rem;
+}
+.emeraldProducts .globalRailLinkLabel {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.emeraldProducts .emeraldRailIcon { flex-basis: 16px; }
+.emeraldProducts a[data-product-active] {
+    border-color: var(--global-border-strong);
+    background: var(--global-surface-strong);
+    color: var(--global-accent);
+}
+.emeraldProducts a[data-product-active] .emeraldRailIcon { color: var(--global-accent); }
+.emeraldRailLanguage {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--global-border);
+    background: transparent !important;
+}
+.emeraldRailLanguage .globalRailLanguageTrigger {
+    width: 100%;
+    min-width: 0;
+    min-height: 40px;
+    background: var(--global-surface-soft);
+}
+.emeraldHeader .globalTopActions { margin-inline-start: auto; gap: 8px; }
+.emeraldHeader .globalTopActions > .emeraldWalletAction {
+    display: inline-flex;
+    width: auto;
+    min-height: 40px;
+    padding: 4px 10px;
+    border-radius: 9px;
+    text-align: start;
+}
+.emeraldWalletAction > span:last-child { gap: 1px; }
+.emeraldWalletAction small {
+    display: block;
+    font-size: .67rem;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+.emeraldWalletAction strong {
+    max-width: none;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.emeraldWalletAction[data-wallet-state="missing"] small {
+    color: var(--global-text);
+    font-size: .76rem;
+}
+.emeraldGameWallet {
+    display: grid;
+    gap: 7px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 14px 0;
+    padding: 12px 16px;
+    border: 1px solid var(--global-border);
+    border-radius: 10px;
+    background: var(--global-surface-soft);
+}
+.emeraldGameWallet > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.emeraldGameWallet small { color: var(--global-muted); }
+.emeraldGameWallet a { color: var(--global-accent); }
+
+.emeraldHeader :is(.globalTextAction, .emeraldRegisterAction, .globalIconAction) {
+    min-height: 40px;
+    border-radius: 9px;
+}
+.emeraldHeader .globalTopActions :is(.globalTextAction, .emeraldRegisterAction) {
+    padding-inline: 13px;
+    font-size: .8rem;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+@container (max-width: 110px) {
+    .emeraldProducts { grid-template-columns: 1fr; }
+    .emeraldRailLinks .globalRailLink { justify-content: center; padding-inline: 0; }
+    .emeraldRailLinks .globalRailDisclosure,
+    .emeraldRail .globalRailLinkLabel,
+    .emeraldLanguageName,
+    .emeraldLanguageChevron { display: none; }
+    .globalAppFrame .emeraldRail .emeraldRailLanguage {
+        position: static;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+        clip-path: none;
+        padding: 4px;
+    }
+    .emeraldRail .emeraldRailLanguage .globalRailLanguageTrigger {
+        justify-content: center;
+        padding-inline: 3px;
+    }
+}
+
+@media (min-width: 1181px) {
+    .emeraldHeader .is-mobile-menu { display: none; }
+    .is-rail-collapsed .emeraldHeader .is-mobile-menu { display: inline-grid; }
+}
+@media (min-width: 901px) and (max-width: 1180px) {
+    .emeraldHeader .globalTopActions .is-mobile-menu { display: inline-grid; }
+    .emeraldHeader .globalTopActions a[data-global-auth-open="login"] { display: inline-flex; }
+}
+
+.emeraldLobby { display: grid; min-width: 0; gap: clamp(22px, 2.05vw, 38px); }
+.emeraldSrOnly {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.emeraldHighlights { position: relative; min-width: 0; }
+.emeraldBannerTrack, .emeraldGameTrack, .emeraldResultsGrid {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.emeraldBannerTrack, .emeraldGameTrack {
+    grid-auto-flow: column;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+.emeraldBannerTrack > li, .emeraldGameTrack > li {
+    min-width: 0;
+    scroll-snap-align: start;
+}
+.emeraldBannerTrack {
+    --emerald-visible-banners: min(var(--emerald-banner-count), 4);
+    grid-auto-columns: calc((100% - (var(--emerald-visible-banners) - 1) * 14px) / var(--emerald-visible-banners));
+}
+.emeraldBannerTrack:has(> :only-child) { grid-auto-columns: 100%; }
+.emeraldBanner {
+    display: flex;
+    align-items: end;
+    position: relative;
+    isolation: isolate;
+    min-height: clamp(180px, 13vw, 212px);
+    overflow: hidden;
+    border: 1px solid var(--global-border);
+    border-radius: 12px;
+    background: var(--global-surface);
+}
+.emeraldBanner img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 61% 48%;
+}
+.emeraldBanner[data-variant="lobby"] img { object-position: 75% center; }
+.emeraldBanner[data-variant="learn"] img { object-position: 50% 56%; }
+.emeraldBanner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(90deg,#08191aef,#08191aa8 49%,#08191a00 100%),
+                linear-gradient(0deg,#071a1bcb,transparent 68%);
+}
+.emeraldBannerCopy {
+    display: grid;
+    justify-items: start;
+    gap: 6px;
+    max-width: min(84%, 31ch);
+    padding: clamp(13px, 1.25vw, 23px);
+}
+.emeraldBannerCopy > span {
+    color: #c7e8dc;
+    font-size: .72rem;
+    font-weight: 600;
+}
+.emeraldBannerCopy h2 {
+    margin: 0;
+    font-size: clamp(1rem, 1.6vw, 1.4rem);
+    line-height: 1.15;
+    letter-spacing: -.018em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+    font-weight: 750;
+}
+.emeraldBannerCopy p {
+    margin: 0;
+    color: #d2ebe3;
+    font-size: .73rem;
+    overflow-wrap: anywhere;
+}
+body.globalThemeShell .emeraldBannerAction {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 36px;
+    margin-top: 5px;
+    padding: 4px 12px;
+    border-radius: 7px;
+    background: var(--global-accent);
+    color: var(--global-accent-ink);
+    font-size: .76rem;
+    font-weight: 750;
+}
+.emeraldBannerAction:focus-visible { outline-offset: -2px; }
+.emeraldBannerControls {
+    display: flex;
+    justify-content: end;
+    gap: 5px;
+    margin-top: 7px;
+}
+.emeraldBannerControls[hidden], .emeraldShelfControls[hidden] { display: none; }
+
+.emeraldCatalogBar {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(205px, 22%);
+    align-items: stretch;
+    gap: 12px;
+    padding: 10px;
+    border: 1px solid var(--global-border);
+    border-radius: 12px;
+    background: var(--emerald-catalog-panel);
+    scroll-margin-top: calc(var(--global-top-height) + 10px);
+}
+.emeraldCatalogBar[data-search-only] { grid-template-columns: minmax(0,24rem); }
+.emeraldCategories {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(76px,1fr);
+    gap: 8px;
+    min-width: 0;
+    padding: 2px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--global-border-strong) transparent;
+}
+.emeraldCategories a {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    min-height: 80px;
+    gap: 5px;
+    padding: 6px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    text-align: center;
+    font-size: .74rem;
+    line-height: 1.2;
+    background: var(--global-rail);
+}
+.emeraldCategories a[aria-current="page"] {
+    color: var(--global-accent);
+    border-color: var(--global-border-strong);
+    background: var(--global-surface-strong);
+}
+.emeraldCategories a:hover { border-color: var(--global-border-strong); }
+.emeraldCategories a > strong { font-weight: 650; text-wrap: balance; }
+.emeraldCategories a > span { color: var(--global-accent); font-size: 1.22rem; }
+.emeraldCategories a:nth-child(4n+2) > span { color: #81dfe2; }
+.emeraldCategories a:nth-child(4n+3) > span { color: #f2c68c; }
+.emeraldCategories a:nth-child(4n) > span { color: #bcabf8; }
+
+.emeraldSearch { display: grid; align-content: center; gap: 6px; min-width: 0; }
+.emeraldSearchField { display: flex; min-width: 0; }
+body.globalThemeShell .emeraldSearch :is(input,select,button) {
+    min-width: 0;
+    min-height: 38px;
+    padding-inline: 11px;
+    border: 1px solid var(--global-border);
+    border-radius: 8px;
+    background: var(--global-rail);
+    color: var(--global-text);
+    font-size: .77rem;
+}
+.emeraldSearch input {
+    flex: 1;
+    border-end-end-radius: 0;
+    border-start-end-radius: 0;
+    scroll-margin-top: calc(var(--global-top-height) + 20px);
+}
+.emeraldSearch input::placeholder { color: var(--global-muted); }
+.emeraldSearch select { width: 100%; }
+.emeraldSearchField:focus-within :is(input,button),
+.emeraldSearch select:focus { border-color: var(--global-border-strong); }
+.emeraldSearch button {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    margin-inline-start: -1px;
+    border-end-start-radius: 0;
+    border-start-start-radius: 0;
+    color: var(--global-accent);
+}
+
+.emeraldShelf, .emeraldResults { min-width: 0; }
+.emeraldShelf > header, .emeraldResults > header {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto auto;
+    gap: 12px;
+    align-items: center;
+    min-height: 38px;
+    margin-bottom: 10px;
+}
+.emeraldShelf h2, .emeraldResults h2 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin: 0;
+    font-size: clamp(1.04rem, 1.45vw, 1.34rem);
+    line-height: 1.16;
+    font-weight: 740;
+}
+.emeraldShelf h2 span { color: var(--global-accent); }
+.emeraldShelf header > a, .emeraldResults header > a {
+    color: var(--global-muted);
+    font-size: .78rem;
+    white-space: nowrap;
+}
+.emeraldShelf header > a:hover, .emeraldResults header > a:hover { color: var(--global-accent); }
+.emeraldShelfControls { display: flex; gap: 5px; }
+:is(.emeraldBannerControls, .emeraldShelfControls) button {
+    display: grid;
+    place-items: center;
+    width: 33px;
+    height: 33px;
+    padding: 0;
+    border: 1px solid var(--global-border);
+    border-radius: 8px;
+    background: var(--global-surface);
+    color: var(--global-text);
+    font-size: 1.3rem;
+    line-height: 1;
+}
+:is(.emeraldBannerControls, .emeraldShelfControls) button:hover:not(:disabled) { border-color: var(--global-accent); }
+:is(.emeraldBannerControls, .emeraldShelfControls) button:disabled { opacity: .42; }
+
+.emeraldGameTrack {
+    grid-auto-columns: max(138px, calc((100% - 98px) / 8));
+    padding: 2px;
+}
+.emeraldResultsGrid { grid-template-columns: repeat(auto-fill,minmax(135px,1fr)); }
+.emeraldResultsGrid + nav { margin-top: 20px; }
+.emeraldGame {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    align-items: end;
+    min-height: 100%;
+    aspect-ratio: 3 / 4;
+    overflow: hidden;
+    border: 1px solid var(--global-border);
+    border-radius: 10px;
+    background: radial-gradient(ellipse at 63% 18%, #3a7762, #183d47 72%);
+}
+.emeraldGame[data-game-type="slot"] { background: radial-gradient(ellipse at 40% 20%, #6d527b, #292641 72%); }
+.emeraldGame[data-game-type="instant"] { background: radial-gradient(ellipse at 55% 8%, #366c8f, #153542 72%); }
+.emeraldGame::after {
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    content: "";
+    background: linear-gradient(0deg,#071519 0%,#071519d9 19%,#07151919 50%, transparent 82%);
+}
+.emeraldGame:hover { border-color: var(--global-accent); }
+.emeraldGame img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 51% center;
+}
+.emeraldGameInitial {
+    position: absolute;
+    inset: 9% 0 auto;
+    color: #f0f8f2d4;
+    font-size: 4.3rem;
+    font-weight: 750;
+    text-align: center;
+}
+.emeraldGameState {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    padding: 3px 6px;
+    color: #f6f3e7;
+    background: #111f1aed;
+    border-radius: 5px;
+    font-size: .66rem;
+}
+.emeraldGameCopy { display: grid; gap: 4px; padding: 11px 10px; overflow-wrap: anywhere; }
+.emeraldGameCopy strong { font-size: clamp(.85rem,1.23vw,1.07rem); line-height: 1.12; letter-spacing: -.01em; }
+.emeraldGameCopy small { color: #c2d7d6; font-size: .7rem; }
+.emeraldEmpty { color: var(--global-muted); }
+
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetPanel {
+    width: min(100%, 470px);
+    padding: clamp(16px, 2.5vw, 26px);
+    border-radius: 16px;
+    border-color: var(--global-border-strong);
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetHeader { gap: 12px; }
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetHeader h2 {
+    margin-top: 4px;
+    font-size: clamp(1.27rem, 3vw, 1.62rem);
+    font-weight: 740;
+    line-height: 1.15;
+    letter-spacing: -.02em;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetHeader .globalEyebrow {
+    font-size: .69rem;
+    font-weight: 700;
+    letter-spacing: .055em;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetDescription {
+    margin: 8px 0 16px;
+    color: var(--global-muted);
+    font-size: .84rem;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetTabs { margin: 0 0 16px; }
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalSheetTabs button {
+    min-height: 37px;
+    font-size: .85rem;
+    font-weight: 650;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm { gap: 12px; }
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm label {
+    gap: 5px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm :is(input[type="text"],input[type="password"],select) {
+    min-height: 44px;
+    min-width: 0;
+    width: 100%;
+    padding-inline: 12px;
+    font-size: max(16px, 1rem);
+    border-radius: 8px;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm :is(input[type="text"],input[type="password"],select):focus-visible {
+    outline: 1px solid var(--global-accent);
+    outline-offset: 1px;
+    box-shadow: none;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm .globalCheckRow {
+    min-height: 28px;
+    gap: 8px;
+    font-size: .8rem;
+}
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm .globalCheckRow input { flex: 0 0 16px; height: 16px; }
+[data-cms-theme="emerald"] [data-global-auth-sheet] .globalAuthForm > .globalPrimaryAction { font-weight: 700; }
+[data-cms-theme="emerald"] [data-global-account-recovery] {
+    min-height: 32px;
+    margin-top: 8px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--global-muted);
+    font-size: .8rem;
+    font-weight: 600;
+}
+[data-cms-theme="emerald"] [data-global-account-recovery]:hover { color: var(--global-accent); }
+
+@media (max-width: 1180px) {
+    .emeraldRail { padding-inline: 7px; }
+    .emeraldBannerTrack { --emerald-visible-banners: min(var(--emerald-banner-count), 3); }
+}
+@media (max-width: 900px) {
+    .emeraldBannerTrack { --emerald-visible-banners: min(var(--emerald-banner-count), 2); }
+    .emeraldCatalogBar { grid-template-columns: minmax(0,1fr); }
+    .emeraldSearch { grid-template-columns: minmax(0,1.2fr) minmax(0,1fr); }
+    [data-cms-theme="emerald"] .globalMobileBrand strong {
+        display: block;
+        max-width: min(29vw,160px);
+        font-size: .86rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    [data-cms-theme="emerald"] .globalTopActions a[data-global-auth-open="login"] {
+        display: inline-flex;
+        min-height: 40px;
+        align-items: center;
+        padding-inline: 10px;
+    }
+    [data-cms-theme="emerald"] .emeraldHeader .globalTopActions > .emeraldRegisterAction {
+        width: auto;
+        min-width: 0;
+        padding-inline: 9px;
+        font-size: .79rem;
+        color: var(--global-accent-ink);
+        white-space: nowrap;
+    }
+    [data-cms-theme="emerald"] .emeraldRegisterAction::before { display: none; }
+    [data-cms-theme="emerald"] body[data-mobile-nav="type_2"] .globalAppFrame { padding-bottom: env(safe-area-inset-bottom); }
+    [data-cms-theme="emerald"] body[data-mobile-nav="type_2"] .globalMobileBottomNav { display: none; }
+    [data-cms-theme="emerald"] body[data-mobile-nav="type_2"] .globalTopActions .is-mobile-menu { display: inline-flex; }
+    .emeraldDockIcon { font-size: 1.18rem; line-height: 1.2; color: var(--global-accent); }
+}
+@media (max-width: 420px) {
+    .emeraldHeader:has(:is(.emeraldRegisterAction, .emeraldWalletAction)) .globalMobileBrand strong { display: none; }
+    .emeraldHeader:has(.emeraldWalletAction) .globalAccountAction > span:last-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+}
+
+@media (max-width: 560px) {
+    .emeraldLobby { gap: 16px; }
+    .emeraldBannerTrack { grid-auto-columns: min(82%,280px); }
+    .emeraldBanner { min-height: 155px; }
+    .emeraldCatalogBar { padding: 7px; gap: 7px; }
+    .emeraldCategories { grid-auto-columns: 74px; }
+    .emeraldCategories a { min-height: 58px; }
+    .emeraldGameTrack { gap: 9px; grid-auto-columns: clamp(116px,36%,156px); }
+    .emeraldResultsGrid { grid-template-columns: repeat(auto-fill,minmax(132px,1fr)); }
+    .emeraldShelf > header { gap: 6px; }
+}

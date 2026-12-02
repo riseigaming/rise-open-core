@@ -35,7 +35,7 @@
         <button class="globalRailToggle" type="button" data-global-rail-toggle aria-controls="global-desktop-rail" aria-expanded="true" aria-label="{{ trans('global.collapse_navigation') }}"><span aria-hidden="true"></span></button>
     </div>
     <nav class="globalRailNav" aria-label="{{ trans('global.main_navigation') }}">
-        <section class="globalRailAccountMini" data-global-rail-account-mini>
+        <section class="globalRailAccountMini" data-global-rail-account-mini @if(!$globalAuthenticated) data-guest @endif>
             <span class="globalAccountAvatar" aria-hidden="true"></span>
             <span class="globalRailAccountCopy"><strong>{{ $globalAuthenticated ? $globalUser->username : trans('global.guest_mode') }}</strong><small>{{ trans('global.account_controls') }}</small></span>
             <a href="{{ $globalAccountUrl }}" @if($globalAuthenticated) data-global-account-open aria-controls="global-account-sheet" aria-expanded="false" @else data-global-auth-open="login" @endif>{{ trans('global.open_account') }}</a>
@@ -46,7 +46,7 @@
                 @if(!empty($item['children']))
                     <details class="globalRailDisclosure"><summary class="globalRailLink"><span class="journeyNavIcon" aria-hidden="true">{{ ['casino'=>'♧','learn'=>'≡','info'=>'ⓘ','account'=>'○'][$item['icon']] ?? '›' }}</span><span class="globalRailLinkLabel">{{ $item['text'] }}</span></summary><div class="globalRailSubnav">@include('cms.global.partials.journey.nav-links',['items'=>[$item]])</div></details>
                 @else
-                    <a class="globalRailLink" href="{{ $item['href'] }}" target="{{ $item['target'] }}" rel="noopener noreferrer" @if($globalNavigation->isCurrent($item['href'])) aria-current="page" @endif><span class="journeyNavIcon" aria-hidden="true">{{ $item['icon']==='home' ? '⌂' : '›' }}</span><span class="globalRailLinkLabel">{{ $item['text'] }}</span></a>
+                    <a class="globalRailLink" href="{{ $item['href'] }}" target="{{ $item['target'] }}" rel="noopener noreferrer" @if($globalNavigation->isCurrent($item['href'])) aria-current="page" @endif><span class="journeyNavIcon" aria-hidden="true">{{ $item['icon'] === 'home' ? '⌂' : '›' }}</span><span class="globalRailLinkLabel">{{ $item['text'] }}</span></a>
                 @endif
             @endforeach
         </section>
@@ -97,35 +97,12 @@
     </div>
 </header>
 <nav class="globalMobileBottomNav" data-global-mobile-dock aria-label="{{ trans('cms_public.shell.mobile_quick_menu') }}">
-    @foreach(array_slice($globalMainNavItems, 0, 4) as $item)<a class="globalMobileNavLink" href="{{ $item['href'] }}" target="{{ $item['target'] }}" rel="noopener noreferrer"><span class="globalNavGlyph is-home" aria-hidden="true"></span><span>{{ $item['text'] }}</span></a>@endforeach
+    @foreach(array_slice($globalMainNavItems, 0, 4) as $item)
+        <a class="globalMobileNavLink" href="{{ $item['href'] }}" target="{{ $item['target'] }}" rel="noopener noreferrer">
+            <span class="globalNavGlyph is-home" aria-hidden="true"></span>
+            <span>{{ $item['text'] }}</span>
+        </a>
+    @endforeach
     <button class="globalMobileNavLink" type="button" data-global-sheet-open="menu" aria-label="{{ trans('cms_public.shell.open_menu') }}"><span class="globalNavGlyph is-more" aria-hidden="true"></span><span>{{ trans('cms_public.common.more') }}</span></button>
 </nav>
-@if($globalRailLanguages->isNotEmpty())
-    <div class="globalPopoverLayer is-language-origin" id="global-language-popover" data-global-language-popover data-global-popover="language" data-global-motion-state="closed" hidden>
-        <button class="globalPopoverBackdrop" type="button" tabindex="-1" data-global-popover-close aria-label="{{ trans('cms_public.common.close') }}"></button>
-        <section class="globalPopoverPanel globalSheetPanel is-compact is-language" role="dialog" aria-modal="false" aria-labelledby="global-language-popover-title">
-            <header class="globalSheetHeader">
-                <div>
-                    <span class="globalEyebrow">{{ trans('cms_public.shell.language') }}</span>
-                    <h2 id="global-language-popover-title">{{ trans('global.choose_language') }}</h2>
-                </div>
-                <button class="globalSheetClose" type="button" data-global-popover-close aria-label="{{ trans('cms_public.common.close') }}">&times;</button>
-            </header>
-            <nav class="globalGrid globalGrid--1" aria-label="{{ trans('cms_public.shell.languages_title') }}">
-                @foreach($globalRailLanguages as $language)
-                    @php($globalRailPopoverRouteCode = strtolower(trim((string) data_get($language, 'code'))))
-                    @php($globalRailPopoverLanguageCode = $globalNormalizeLanguageCode($globalRailPopoverRouteCode))
-                    @php($globalRailPopoverLanguageName = data_get($language, 'name') ?: strtoupper($globalRailPopoverLanguageCode))
-                    <a class="globalRouteCard {{ $globalRailLocale === $globalRailPopoverLanguageCode ? 'is-active' : '' }}"
-                       href="{{ route('cms.setLanguage', ['languageCode' => $globalRailPopoverRouteCode, 'redirect' => url()->full()]) }}"
-                       data-global-language-code="{{ $globalRailPopoverLanguageCode }}"
-                       @if($globalRailLocale === $globalRailPopoverLanguageCode) aria-current="true" @endif>
-                        <span class="globalNavGlyph is-language" aria-hidden="true"></span>
-                        <span><strong>{{ $globalRailPopoverLanguageName }}</strong><small>{{ strtoupper($globalRailPopoverLanguageCode) }}</small></span>
-                        <b aria-hidden="true">&rarr;</b>
-                    </a>
-                @endforeach
-            </nav>
-        </section>
-    </div>
-@endif
+@include('cms.global.partials.layout.language-popover')

@@ -22,6 +22,7 @@ return [
     'registration_is_temporarily_unavailable' => 'El registro no está disponible temporalmente.',
     'country' => 'País',
     'i_am_at_least_18_and_accept_the' => 'Tengo al menos 18 años y acepto los',
+    'and' => 'y',
     'terms_and_conditions' => 'Términos y condiciones',
     'log_in_to_continue' => 'Inicia sesión para continuar',
     'your_account_tools' => 'Herramientas de tu cuenta',

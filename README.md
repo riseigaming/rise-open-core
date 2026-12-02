@@ -238,11 +238,11 @@ mkdir ../rise-local
 git archive HEAD | tar -xf - -C ../rise-local
 cd ../rise-local
 
-python3 scripts/verify-source-manifest.py SOURCE_SHA256.json
-./rise web-setup --port 18734
+./rise doctor
+./rise install
 ```
 
-The installation guide walks you through an isolated MariaDB environment, configuration, and initial administrator setup.
+The terminal installer verifies `SOURCE_SHA256.json` in the clean export, prepares a private environment file, and guides you through the existing local install commands. Prepare and enroll a new isolated MariaDB instance as described in the installation guide. New local installs open in Emerald. The browser guide is also available through `./rise web-setup`.
 
 [Developer Getting Started](docs/START_HERE.md) · [Installation Guide](docs/INSTALL_WIZARD.md) · [Detailed Installation](docs/INSTALL_RUN34.md)
 

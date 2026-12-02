@@ -3,9 +3,18 @@
 namespace App\Http\Controllers\Cms\Front;
 
 use App\Http\Controllers\Controller;
+use App\Models\CmsPromotion;
 use App\Models\CmsSlider;
+use App\Services\Games\CatalogReadService;
+use App\Services\Cms\CmsNavigationService;
+use App\Services\Restrictions\ProductCountryRestrictionGuard;
+use App\Support\CatalogFilters;
 use App\Support\CmsHomepageDiagnostics;
 use App\Support\CmsThemeSliderSelector;
+use App\Support\CmsThemeResolver;
+use App\Support\EmeraldCatalogMenu;
+use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -14,7 +23,7 @@ class HomeController extends Controller
 {
     private const HOME_CACHE_SECONDS = 300;
 
-    public function index()
+    public function index(Request $request, CatalogReadService $catalog, ProductCountryRestrictionGuard $countries)
     {
         $data = $this->defaultHomeViewData();
         $data['homepageReadFailures'] = [];
@@ -55,11 +64,60 @@ class HomeController extends Controller
             $data['sliderReadState'] = 'slider_query_failed';
         }
 
-        $data['topThreePromotions'] = \App\Models\CmsPromotion::query()->with('translation')
-            ->publiclyVisible()->orderBy('rank')->limit(3)->get();
+        $emerald = CmsThemeResolver::activePhysicalNamespace() === CmsThemeResolver::EMERALD_THEME;
+        $promotions = CmsPromotion::query()->with('translation')->publiclyVisible();
+        if ($emerald) {
+            $data['lobbyPromotions'] = $promotions->where('show_on_homepage_top', true)->orderBy('rank')->orderBy('id')->limit(8)->get();
+            $data += $this->emeraldCatalog($request, $catalog, $countries);
+        } else {
+            $data['topThreePromotions'] = $promotions->orderBy('rank')->orderBy('id')->limit(3)->get();
+            $data['catalogGames'] = $catalog->items('home_special_games', auth('cms')->user())->take(8);
+        }
 
-        $data['catalogGames']=app(\App\Services\Games\CatalogReadService::class)->items('home_special_games',auth('cms')->user())->take(8);
         return response(frontView('home', $data))->header('Cache-Control','private, no-store');
+    }
+
+    private function emeraldCatalog(Request $request, CatalogReadService $catalog, ProductCountryRestrictionGuard $countries): array
+    {
+        if (!$countries->decide($request, 'casino')->allowed) {
+            return ['casinoAllowed' => false];
+        }
+
+        $input = CatalogFilters::validate($request, ['collection' => 'nullable|in:featured,recent']);
+        $filters = array_filter($input, static fn ($value) => $value !== null && $value !== '');
+        $criteria = array_intersect_key($filters, array_flip(['q', 'provider', 'type']));
+        $user = auth('cms')->user();
+        $sidebar = app(CmsNavigationService::class)->sidebar([], app()->getLocale());
+        $allGames = $catalog->items('casino_all_games', $user);
+        $featured = $catalog->items('home_special_games', $user);
+        $results = null;
+
+        if ($filters !== []) {
+            $surface = ($filters['collection'] ?? null) === 'featured' ? 'home_special_games' : 'casino_all_games';
+            $games = $criteria === []
+                ? ($surface === 'home_special_games' ? $featured : $allGames)
+                : $catalog->items($surface, $user, $criteria);
+            if (($filters['collection'] ?? null) === 'recent') {
+                $games = $games->sortBy([['created_at', 'desc'], ['id', 'desc']]);
+            }
+            $page = (int) ($filters['page'] ?? 1);
+            $results = new LengthAwarePaginator($games->forPage($page, 24)->values(), $games->count(), 24, $page, [
+                'path' => $request->url(),
+                'query' => array_diff_key($filters, ['page' => true]),
+                'fragment' => 'emerald-catalog',
+            ]);
+        }
+
+        return [
+            'casinoAllowed' => true,
+            'emeraldSidebar' => $sidebar,
+            'lobbyCategoryTypes' => EmeraldCatalogMenu::types($sidebar, route('cms.games.index')),
+            'lobbyGames' => $allGames,
+            'catalogGames' => $featured->take(12),
+            'providers' => $allGames->concat($featured)->pluck('provider')->unique('id')->sortBy('name'),
+            'lobbyFilters' => $filters,
+            'lobbyResults' => $results,
+        ];
     }
 
     private function readHomepageModule(string $stage, callable $read, $default, array &$failures)

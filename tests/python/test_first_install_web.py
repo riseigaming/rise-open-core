@@ -146,11 +146,11 @@ class WebTests(unittest.TestCase):
         self.assertIn("Choose the installation currency at the terminal prompt", rows["Currency"])
         self.assertIn("No automatic FX or payment-provider acceptance", rows["Currency"])
         self.assertIn("where('code', 'en')->update(['is_default' => 1])", bootstrap)
-        self.assertIn("'active_theme' => 'global', 'default_lang' => 'en', 'register_status' => 0", bootstrap)
+        self.assertIn("'active_theme' => CmsThemeResolver::INSTALL_DEFAULT_THEME, 'default_lang' => 'en', 'register_status' => 0", bootstrap)
         migrations = len(list((root / "database/migrations").glob("*.php")))
         self.assertEqual(migrations, 72)
         self.assertIn("72 migration", run34)
-        self.assertIn("Global; registration closed; 72 migration files", rows["Site baseline"])
+        self.assertIn("Emerald; registration closed; 72 migration files", rows["Site baseline"])
         for field in ("name", "username", "email"):
             self.assertIn("$this->inputValue('" + field + "', 'Administrator", bootstrap)
             self.assertIn(field, rows["Admin identity"])

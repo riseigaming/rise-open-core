@@ -22,6 +22,7 @@ return [
     'registration_is_temporarily_unavailable' => 'Registration is temporarily unavailable.',
     'country' => 'Country',
     'i_am_at_least_18_and_accept_the' => 'I am at least 18 and accept the',
+    'and' => 'and',
     'terms_and_conditions' => 'Terms & Conditions',
     'log_in_to_continue' => 'Log in to continue',
     'your_account_tools' => 'Your account tools',

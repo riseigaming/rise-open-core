@@ -12,19 +12,22 @@ final class CmsThemeSliderSelector
     public function forPlacement(string $placement, ?string $theme = null): Collection
     {
         $this->assertPlacement($placement);
-        $this->publicThemeKey($theme);
+        $themeKey = $this->publicThemeKey($theme);
         if (!Schema::hasTable('cms_sliders') || !Schema::hasTable('cms_slider_translations')) {
             return collect();
         }
 
         if (!$this->themeKeyColumnExists()) {
+            if ($themeKey !== CmsThemeResolver::NEUTRAL_DEFAULT_THEME) {
+                return collect();
+            }
+
             return $this->baseQuery($placement)
                 ->orderBy('rank', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->get();
         }
 
-        $themeKey = $this->publicThemeKey($theme);
         return $this->baseQuery($placement)
             ->where('theme_key', $themeKey)
             ->orderBy('rank', 'ASC')
@@ -34,22 +37,26 @@ final class CmsThemeSliderSelector
 
     public function cacheKeySuffix(?string $theme = null): string
     {
-        return $this->themeKeyColumnExists()
-            ? $this->publicThemeKey($theme)
-            : 'legacy';
+        $themeKey = $this->publicThemeKey($theme);
+
+        return $themeKey === CmsThemeResolver::NEUTRAL_DEFAULT_THEME && !$this->themeKeyColumnExists()
+            ? 'legacy'
+            : $themeKey;
     }
 
     public function activeIdsForPlacement(string $placement, ?string $theme = null): array
     {
         $this->assertPlacement($placement);
-        $this->publicThemeKey($theme);
+        $themeKey = $this->publicThemeKey($theme);
         if (!Schema::hasTable('cms_sliders') || !Schema::hasTable('cms_slider_translations')) {
             return [];
         }
 
         $query = $this->baseQuery($placement)->without(['translation', 'translations']);
         if ($this->themeKeyColumnExists()) {
-            $query->where('theme_key', $this->publicThemeKey($theme));
+            $query->where('theme_key', $themeKey);
+        } elseif ($themeKey !== CmsThemeResolver::NEUTRAL_DEFAULT_THEME) {
+            return [];
         }
 
         return $query->orderBy('rank', 'ASC')->orderBy('id', 'ASC')->pluck('id')->all();
@@ -62,7 +69,7 @@ final class CmsThemeSliderSelector
 
     private function assertPlacement(string $placement): void
     {
-        if ($placement !== CmsSlider::PLACEMENT_HOME) throw new \InvalidArgumentException('Only the Global home placement is available.');
+        if ($placement !== CmsSlider::PLACEMENT_HOME) throw new \InvalidArgumentException('Only the home placement is available.');
     }
 
     private function baseQuery(string $placement): Builder

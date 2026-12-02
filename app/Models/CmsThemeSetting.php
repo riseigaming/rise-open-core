@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\CmsThemeResolver;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -30,9 +31,7 @@ class CmsThemeSetting extends Model
     protected static function booted(): void
     {
         static::saving(function (self $setting): void {
-            $key = $setting->getAttribute('theme_key') ?: 'global';
-            if ($key !== 'global') throw new \InvalidArgumentException('Only the Global theme is available in B1.');
-            $setting->setAttribute('theme_key', $key);
+            $setting->setAttribute('theme_key', CmsThemeResolver::supportedThemePublicKey($setting->getAttribute('theme_key')));
         });
     }
 

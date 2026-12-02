@@ -13,6 +13,7 @@ use App\Services\Geo\RequestGeoIpResolver;
 use App\Services\Geo\GeoIpResolution;
 use App\Services\Localization\CountryDefaultLanguageService;
 use App\Support\CmsThemeSettingOverlay;
+use App\Support\CmsThemeResolver;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
@@ -209,7 +210,7 @@ class CmsLanguageMiddleware
         if (!$siteSetting && $this->safeHasTable('cms_site_settings')) {
             try {
                 $siteSetting = CmsSiteSetting::with("translation")->first();
-                $siteSetting = app(CmsThemeSettingOverlay::class)->apply($siteSetting);
+                $siteSetting = app(CmsThemeSettingOverlay::class)->apply($siteSetting, CmsThemeResolver::activePhysicalNamespace());
                 app()->instance('cms.siteSetting', $siteSetting);
             } catch (Throwable $throwable) {
                 $siteSetting = null;
@@ -223,7 +224,7 @@ class CmsLanguageMiddleware
             $siteSetting = clone $siteSetting;
             try {
                 $siteSetting->load('translation');
-                $siteSetting = app(CmsThemeSettingOverlay::class)->apply($siteSetting);
+                $siteSetting = app(CmsThemeSettingOverlay::class)->apply($siteSetting, CmsThemeResolver::activePhysicalNamespace());
                 app()->instance('cms.siteSetting', $siteSetting);
             } catch (Throwable) {
                 $siteSetting->setRelation('translation', null);

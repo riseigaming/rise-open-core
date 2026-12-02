@@ -22,6 +22,7 @@ return [
     'registration_is_temporarily_unavailable' => 'Kayıt geçici olarak kullanılamıyor.',
     'country' => 'Ülke',
     'i_am_at_least_18_and_accept_the' => 'En az 18 yaşındayım ve kabul ediyorum:',
+    'and' => 've',
     'terms_and_conditions' => 'Şartlar ve Koşullar',
     'log_in_to_continue' => 'Devam etmek için giriş yapın',
     'your_account_tools' => 'Hesap araçlarınız',

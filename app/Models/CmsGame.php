@@ -21,8 +21,13 @@ class CmsGame extends Model
     public function imageUrl(): string
     {
         if ($this->slug==='dice' && app(\App\Services\InternalGames\InternalGameCatalog::class)->supports($this)) return asset('internal-games/dice/card.svg');
+        return $this->uploadedThumbnailUrl() ?? asset('cms-assets/blank-placeholder.svg');
+    }
+
+    public function uploadedThumbnailUrl(): ?string
+    {
         // Only images produced by this application's upload path can become public URLs.
         return $this->thumbnail_image && preg_match('#\Acatalog/games/[a-f0-9-]+\.(?:png|jpg|webp)\z#D', $this->thumbnail_image)
-            ? asset('storage/'.$this->thumbnail_image) : asset('cms-assets/blank-placeholder.svg');
+            ? asset('storage/'.$this->thumbnail_image) : null;
     }
 }

@@ -109,7 +109,6 @@ class CheckFreshInstallationCommand extends Command
                 && trim((string) config('database.connections.mysql.username')) !== '',
             'initial locale and timezone configuration' => config('app.locale') === 'en'
                 && config('app.fallback_locale') === 'en' && config('app.timezone') === 'UTC',
-            'Global physical namespace' => CmsThemeResolver::activePhysicalNamespace() === 'global',
         ];
         foreach ($checks as $label => $ok) {
             $this->check('configuration '.$label, $ok);
@@ -165,8 +164,13 @@ class CheckFreshInstallationCommand extends Command
         $this->check('single active en default', $languages->where('is_default', 1)->pluck('code')->values()->all() === ['en']);
         $settings = DB::table('cms_site_settings')->get();
         $setting = $settings->first();
-        $this->check('single neutral Global base setting', $settings->count() === 1 && $setting->active_theme === 'global'
+        $this->check('single neutral base setting', $settings->count() === 1
+            && in_array($setting->active_theme, CmsThemeResolver::supportedThemeKeys(), true)
             && $setting->default_lang === 'en' && (int) $setting->register_status === 0 && $setting->account_mail_status === 'active');
+        if ($setting) {
+            $this->check('selected theme physical namespace',
+                CmsThemeResolver::activePhysicalNamespace() === CmsThemeResolver::bootPhysicalNamespace($setting->active_theme));
+        }
         foreach ($languages as $language) {
             $translation = $setting ? DB::table('cms_site_setting_translations')->where('cms_setting_id', $setting->id)->where('cms_language_id', $language->id)->first() : null;
             $this->check('generic site title '.$language->code, $translation && in_array($translation->site_title, ['New CMS', 'Rise Open Core'], true));
